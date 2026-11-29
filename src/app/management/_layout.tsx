@@ -1,7 +1,6 @@
 import { Redirect, Stack } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { Toaster } from '@/components/ui/toast';
 import { useSession } from '@/hooks/use-session';
 import { isStaff } from '@/utils/roles';
 
@@ -21,8 +20,6 @@ export default function ManagementLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(panel)" />
       </Stack>
-      {/* Avisos después de aprobar, rechazar, dar de alta, etc. */}
-      <Toaster />
     </View>
   );
 }

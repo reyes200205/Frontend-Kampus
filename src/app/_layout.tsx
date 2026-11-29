@@ -12,6 +12,7 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { IncomingCall } from '@/components/call/incoming-call';
+import { Toaster } from '@/components/ui/toast';
 import { ActiveTheme, ActiveThemeMode, Themes } from '@/constants/theme';
 // Registra el cierre de sesión cuando la API rechaza el token (401).
 import '@/hooks/end-session';
@@ -88,6 +89,8 @@ export default function RootLayout() {
         </Stack>
         {/* Videollamada entrante (T-20): encima de cualquier pantalla. */}
         <IncomingCall />
+        {/* Avisos de `showToast` para toda la app (antes solo se dibujaban en el panel del staff). */}
+        <Toaster />
       </ThemeProvider>
     </GestureHandlerRootView>
   );
