@@ -89,6 +89,11 @@ export function addMatch(match: Match) {
 }
 
 /** Limpia los matches al cerrar sesión para que no los vea la siguiente cuenta. */
+/** Quita un match de la lista al instante (p. ej. al bloquear a la persona, T-22). */
+export function removeMatch(matchId: number) {
+  setState({ matches: state.matches.filter((match) => match.id !== matchId) });
+}
+
 export function clearMatches() {
   page = 1;
   setState(initialState);

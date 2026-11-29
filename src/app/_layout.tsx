@@ -82,6 +82,8 @@ export default function RootLayout() {
           <Stack.Screen name="groups/[groupId]" />
           <Stack.Screen name="groups/form" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="chat/[matchId]" />
+          {/* Info del match (T-22): perfil, grupos en común, bloquear y reportar. */}
+          <Stack.Screen name="match/[matchId]" />
           <Stack.Screen name="call/[matchId]" options={{ gestureEnabled: false, animation: 'fade' }} />
           <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
           <Stack.Screen name="legal/privacy" options={{ presentation: 'modal' }} />
