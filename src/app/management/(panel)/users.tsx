@@ -60,15 +60,15 @@ export default function AdminUsersScreen() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [suspending, setSuspending] = useState<AdminUser | null>(null);
   const [reactivating, setReactivating] = useState<AdminUser | null>(null);
-  const [saving, setSaving] = useState(false);
 
   const fetchPage = useCallback(
     (page: number) => getAdminUsers({ search, status, role, university_id: university, sort }, page),
     [search, status, role, university, sort],
   );
   const list = usePaginated(fetchPage, "No se pudieron cargar los usuarios.");
+  const { reload } = list;
 
-  useFocusEffect(useCallback(() => { void list.reload(); }, [list.reload]));
+  useFocusEffect(useCallback(() => { void reload(); }, [reload]));
 
   async function openUser(item: AdminUser) {
     setDetailLoading(true);
@@ -83,36 +83,25 @@ export default function AdminUsersScreen() {
     }
   }
 
+  // `ReasonDialog` muestra el botón cargando y el error mientras corre `onConfirm`.
   async function suspend(reason: string, reportId?: number) {
     if (!suspending) return;
-    setSaving(true);
-    try {
-      const updated = await suspendAdminUser(suspending.id, { reason, ...(reportId ? { report_id: reportId } : {}) });
-      list.setItems((items) => items.map((item) => item.id === updated.id ? updated : item));
-      setSelected(updated);
-      setSuspending(null);
-      showToast({ title: "Cuenta suspendida", message: `${updated.name} ya no podrá iniciar sesión.` });
-      void list.reload();
-    } catch (error) {
-      throw error;
-    } finally {
-      setSaving(false);
-    }
+    const updated = await suspendAdminUser(suspending.id, { reason, ...(reportId ? { report_id: reportId } : {}) });
+    list.setItems((items) => items.map((item) => item.id === updated.id ? updated : item));
+    setSelected(updated);
+    setSuspending(null);
+    showToast({ title: "Cuenta suspendida", message: `${updated.name} ya no podrá iniciar sesión.` });
+    void reload();
   }
 
   async function reactivate(reason: string) {
     if (!reactivating) return;
-    setSaving(true);
-    try {
-      const updated = await reactivateAdminUser(reactivating.id, reason);
-      list.setItems((items) => items.map((item) => item.id === updated.id ? updated : item));
-      setSelected(updated);
-      setReactivating(null);
-      showToast({ title: "Cuenta reactivada", message: `${updated.name} puede volver a iniciar sesión.` });
-      void list.reload();
-    } finally {
-      setSaving(false);
-    }
+    const updated = await reactivateAdminUser(reactivating.id, reason);
+    list.setItems((items) => items.map((item) => item.id === updated.id ? updated : item));
+    setSelected(updated);
+    setReactivating(null);
+    showToast({ title: "Cuenta reactivada", message: `${updated.name} puede volver a iniciar sesión.` });
+    void reload();
   }
 
   const columns: Column<AdminUser>[] = [
@@ -157,7 +146,7 @@ export default function AdminUsersScreen() {
         keyExtractor={(item) => item.id}
         status={list.status}
         error={list.error}
-        onRetry={list.reload}
+        onRetry={reload}
         empty={{ icon: { ios: "person.2", android: "group", web: "group" }, title: "No hay usuarios", message: "No se encontraron cuentas con los filtros seleccionados." }}
         footer={<Pagination page={list.page} lastPage={list.lastPage} onChange={list.setPage} />}
       />
