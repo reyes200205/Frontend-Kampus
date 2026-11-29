@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { CoverPicker, type PickedCover } from "@/components/groups/cover-picker";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { ChoiceField } from "@/components/ui/choice-field";
@@ -17,7 +18,7 @@ const MaxDescriptionLength = 1000;
 /** `0` en el selector = grupo interinstitucional (sin universidad). */
 const AllUniversities = 0;
 
-type Errors = Partial<Record<"name" | "description" | "category" | "university_id" | "form", string>>;
+type Errors = Partial<Record<"name" | "description" | "category" | "university_id" | "image" | "form", string>>;
 
 export type OfficialGroupDialogProps = {
   visible: boolean;
@@ -39,6 +40,7 @@ function OfficialGroupForm({ canChooseUniversity, onClose, onCreated }: Official
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<GroupCategory | null>(null);
   const [universityId, setUniversityId] = useState<number>(AllUniversities);
+  const [cover, setCover] = useState<PickedCover | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
 
@@ -57,7 +59,7 @@ function OfficialGroupForm({ canChooseUniversity, onClose, onCreated }: Official
         category,
         // Un moderador no puede mandar `university_id`: el backend usa la suya.
         ...(canChooseUniversity ? { university_id: universityId === AllUniversities ? null : universityId } : {}),
-      });
+      }, cover?.file);
       onCreated(group);
     } catch (e) {
       if (e instanceof ApiError) {
@@ -66,6 +68,7 @@ function OfficialGroupForm({ canChooseUniversity, onClose, onCreated }: Official
           description: e.field("description"),
           category: e.field("category"),
           university_id: e.field("university_id"),
+          image: e.field("image"),
           form: Object.keys(e.fieldErrors).length === 0 ? e.message : undefined,
         });
       } else {
@@ -90,6 +93,18 @@ function OfficialGroupForm({ canChooseUniversity, onClose, onCreated }: Official
         </>
       }
     >
+      {/* Portada (T-61): sin ella el grupo oficial se publica con el ícono genérico. */}
+      <CoverPicker
+        uri={cover?.previewUri ?? null}
+        onPick={(picked) => {
+          setErrors((current) => ({ ...current, image: undefined }));
+          setCover(picked);
+        }}
+        onInvalid={(message) => setErrors((current) => ({ ...current, image: message }))}
+        error={errors.image}
+        disabled={saving}
+        maxHeight={180}
+      />
       <TextField
         label="Nombre"
         placeholder="Por ejemplo: Club de Robótica"
