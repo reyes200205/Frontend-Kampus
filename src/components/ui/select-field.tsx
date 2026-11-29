@@ -1,23 +1,73 @@
 import { SymbolView } from "expo-symbols";
-import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useRef, useState } from "react";
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type HostInstance,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
-import { ActionSheet } from "@/components/ui/action-sheet";
 import { FontFamily, MinTouchSize, Radius, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 
-import { selectedLabel, type SelectFieldProps } from "./select-field.types";
+export type SelectOption<T extends string | number> = { value: T; label: string };
 
-export type { SelectFieldProps, SelectOption } from "./select-field.types";
+export type SelectFieldProps<T extends string | number> = {
+  /** Etiqueta a la izquierda del selector (p. ej. "Universidad"). */
+  label: string;
+  options: SelectOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+  style?: StyleProp<ViewStyle>;
+};
+
+type Anchor = { x: number; y: number; width: number; height: number };
+
+const OptionHeight = 40;
+const MenuPadding = Spacing.one;
+const MenuGap = 6;
+const ScreenMargin = Spacing.two;
 
 /**
- * Selector compacto en iOS y Android: muestra la opción elegida y abre una hoja con la lista.
- * En web se usa el `<select>` del navegador (`select-field.web.tsx`).
+ * Selector compacto para filtros: muestra la opción elegida y abre un menú propio debajo (o arriba si no
+ * cabe), con los colores de la app en web, iOS y Android. Se dibuja en un `Modal` para quedar encima de
+ * la tabla sin pelear con `zIndex`.
  */
 export function SelectField<T extends string | number>({ label, options, value, onChange, style }: SelectFieldProps<T>) {
   const theme = useTheme();
-  const [open, setOpen] = useState(false);
+  const window = useWindowDimensions();
+  const trigger = useRef<HostInstance>(null);
+  const [anchor, setAnchor] = useState<Anchor | null>(null);
+  const [hovered, setHovered] = useState<number | null>(null);
+
+  const selected = options.find((option) => option.value === value) ?? options[0];
+
+  const open = () => {
+    trigger.current?.measureInWindow((x, y, width, height) => setAnchor({ x, y, width, height }));
+  };
+  const close = () => {
+    setAnchor(null);
+    setHovered(null);
+  };
+
+  let menuStyle: ViewStyle | null = null;
+  if (anchor) {
+    const width = Math.max(anchor.width, 180);
+    const height = Math.min(options.length * OptionHeight + MenuPadding * 2, window.height / 2);
+    const fitsBelow = anchor.y + anchor.height + MenuGap + height <= window.height - ScreenMargin;
+    menuStyle = {
+      width,
+      maxHeight: height,
+      left: Math.max(ScreenMargin, Math.min(anchor.x, window.width - width - ScreenMargin)),
+      top: fitsBelow ? anchor.y + anchor.height + MenuGap : Math.max(ScreenMargin, anchor.y - MenuGap - height),
+    };
+  }
 
   return (
     <View style={[styles.container, style]}>
@@ -25,53 +75,81 @@ export function SelectField<T extends string | number>({ label, options, value, 
         {label}
       </ThemedText>
       <Pressable
-        onPress={() => setOpen(true)}
+        ref={trigger}
+        onPress={open}
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${selectedLabel(options, value)}`}
+        accessibilityLabel={`${label}: ${selected?.label ?? ""}`}
+        accessibilityState={{ expanded: !!anchor }}
         style={({ pressed }) => [
-          styles.field,
+          styles.trigger,
           {
             backgroundColor: pressed ? theme.backgroundSelected : theme.backgroundElement,
-            borderColor: theme.border,
+            borderColor: anchor ? theme.accent : theme.border,
           },
         ]}
       >
         <ThemedText type="small" style={styles.value} numberOfLines={1}>
-          {selectedLabel(options, value)}
+          {selected?.label}
         </ThemedText>
         <SymbolView
-          name={{ ios: "chevron.down", android: "expand_more", web: "expand_more" }}
+          name={
+            anchor
+              ? { ios: "chevron.up", android: "expand_less", web: "expand_less" }
+              : { ios: "chevron.down", android: "expand_more", web: "expand_more" }
+          }
           size={18}
           tintColor={theme.textSecondary}
         />
       </Pressable>
 
-      <ActionSheet visible={open} onClose={() => setOpen(false)} title={label}>
-        {options.map((option) => {
-          const selected = option.value === value;
-          return (
-            <Pressable
-              key={String(option.value)}
-              onPress={() => {
-                onChange(option.value);
-                setOpen(false);
-              }}
-              accessibilityRole="radio"
-              accessibilityState={{ selected }}
-              style={({ pressed }) => [styles.option, pressed && { backgroundColor: theme.backgroundSelected }]}
-            >
-              <ThemedText style={[styles.optionLabel, selected && styles.optionSelected]}>{option.label}</ThemedText>
-              {selected && (
-                <SymbolView
-                  name={{ ios: "checkmark", android: "check", web: "check" }}
-                  size={18}
-                  tintColor={theme.accent}
-                />
-              )}
-            </Pressable>
-          );
-        })}
-      </ActionSheet>
+      <Modal visible={!!anchor} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
+        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Cerrar" />
+        {menuStyle && (
+          <View
+            style={[styles.menu, menuStyle, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
+            accessibilityRole="menu"
+            accessibilityLabel={label}
+          >
+            <ScrollView contentContainerStyle={styles.menuContent} bounces={false}>
+              {options.map((option, index) => {
+                const isSelected = option.value === selected?.value;
+                return (
+                  <Pressable
+                    key={String(option.value)}
+                    onPress={() => {
+                      onChange(option.value);
+                      close();
+                    }}
+                    onHoverIn={() => setHovered(index)}
+                    onHoverOut={() => setHovered((current) => (current === index ? null : current))}
+                    accessibilityRole="menuitem"
+                    accessibilityState={{ selected: isSelected }}
+                    style={({ pressed }) => [
+                      styles.option,
+                      (pressed || hovered === index) && { backgroundColor: theme.backgroundSelected },
+                    ]}
+                  >
+                    <ThemedText
+                      type="small"
+                      numberOfLines={1}
+                      style={[styles.optionLabel, isSelected && { fontFamily: FontFamily.semibold, color: theme.accent }]}
+                    >
+                      {option.label}
+                    </ThemedText>
+                    {isSelected && (
+                      <SymbolView
+                        name={{ ios: "checkmark", android: "check", web: "check" }}
+                        size={16}
+                        tintColor={theme.accent}
+                      />
+                    )}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        )}
+      </Modal>
     </View>
   );
 }
@@ -85,9 +163,9 @@ const styles = StyleSheet.create({
   label: {
     fontFamily: FontFamily.medium,
   },
-  field: {
+  trigger: {
     height: MinTouchSize,
-    minWidth: 140,
+    minWidth: 150,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -101,18 +179,27 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontFamily: FontFamily.medium,
   },
+  menu: {
+    position: "absolute",
+    borderRadius: Radius.medium,
+    borderWidth: 1,
+    overflow: "hidden",
+    boxShadow: "0 12px 32px rgba(0, 0, 0, 0.45)",
+    elevation: 8,
+  },
+  menuContent: {
+    padding: MenuPadding,
+  },
   option: {
-    minHeight: MinTouchSize + 4,
+    height: OptionHeight,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: Spacing.three,
-    borderRadius: Radius.medium,
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.two + 4,
+    borderRadius: Radius.small,
   },
   optionLabel: {
-    fontSize: 16,
-  },
-  optionSelected: {
-    fontFamily: FontFamily.semibold,
+    flexShrink: 1,
   },
 });
