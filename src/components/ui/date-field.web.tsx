@@ -35,13 +35,10 @@ export function DateField({
       <ThemedText type="small" style={styles.label}>
         {label}
       </ThemedText>
-      <Pressable
+      {/* El botón que abre el calendario y el de borrar van lado a lado dentro de la caja: en web un
+          <button> no puede ir dentro de otro. */}
+      <View
         ref={triggerRef}
-        onPress={show}
-        accessibilityRole="button"
-        accessibilityLabel={`${label}: ${formatted ?? placeholder}`}
-        accessibilityHint={error ?? hint}
-        accessibilityState={{ expanded: isOpen }}
         style={[
           styles.field,
           {
@@ -50,14 +47,23 @@ export function DateField({
           },
         ]}
       >
-        <SymbolView
-          name={{ ios: "calendar", android: "calendar_month", web: "calendar_month" }}
-          size={18}
-          tintColor={isOpen ? theme.accent : theme.placeholder}
-        />
-        <ThemedText type="small" themeColor={formatted ? "text" : "placeholder"} style={styles.value}>
-          {formatted ?? placeholder}
-        </ThemedText>
+        <Pressable
+          onPress={show}
+          accessibilityRole="button"
+          accessibilityLabel={`${label}: ${formatted ?? placeholder}`}
+          accessibilityHint={error ?? hint}
+          accessibilityState={{ expanded: isOpen }}
+          style={styles.trigger}
+        >
+          <SymbolView
+            name={{ ios: "calendar", android: "calendar_month", web: "calendar_month" }}
+            size={18}
+            tintColor={isOpen ? theme.accent : theme.placeholder}
+          />
+          <ThemedText type="small" themeColor={formatted ? "text" : "placeholder"} style={styles.value}>
+            {formatted ?? placeholder}
+          </ThemedText>
+        </Pressable>
         {formatted && (
           <Pressable
             onPress={() => onChange("")}
@@ -72,7 +78,7 @@ export function DateField({
             />
           </Pressable>
         )}
-      </Pressable>
+      </View>
 
       <Popover
         anchor={anchor}
@@ -116,6 +122,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: Radius.medium,
     borderWidth: 1,
+    gap: 10,
+  },
+  trigger: {
+    flex: 1,
+    alignSelf: "stretch",
+    flexDirection: "row",
+    alignItems: "center",
     gap: 10,
   },
   value: {
