@@ -18,6 +18,7 @@ import type {
   StaffCreate,
   StaffMember,
 } from "@/types/admin";
+import type { GroupImageFile } from "@/types/groups";
 
 function queryString(values: Record<string, string | number | undefined>) {
   const params = new URLSearchParams();
@@ -38,8 +39,19 @@ export function approveGroup(groupId: number) {
 export function rejectGroup(groupId: number, reason: string) {
   return apiRequest<ApiResource<AdminGroup>>(`/admin/groups/${groupId}/reject`, { method: "POST", body: { reason } }).then((res) => res.data);
 }
-export function createOfficialGroup(body: OfficialGroupCreate) {
-  return apiRequest<ApiResource<AdminGroup>>("/admin/groups", { method: "POST", body }).then((res) => res.data);
+/** Con portada va como multipart (T-61); `university_id: null` (interinstitucional) se manda omitiéndolo. */
+export function createOfficialGroup(body: OfficialGroupCreate, image?: GroupImageFile) {
+  if (!image) {
+    return apiRequest<ApiResource<AdminGroup>>("/admin/groups", { method: "POST", body }).then((res) => res.data);
+  }
+  const form = new FormData();
+  form.append("name", body.name);
+  form.append("category", body.category);
+  if (body.description) form.append("description", body.description);
+  if (body.university_id != null) form.append("university_id", String(body.university_id));
+  // En React Native, FormData acepta `{ uri, name, type }` para mandar un archivo local.
+  form.append("image", image as unknown as Blob);
+  return apiRequest<ApiResource<AdminGroup>>("/admin/groups", { method: "POST", body: form }).then((res) => res.data);
 }
 
 // Staff

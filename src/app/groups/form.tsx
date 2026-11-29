@@ -1,10 +1,9 @@
-import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 
-import { pickGroupImage } from "@/components/groups/pick-group-image";
+import { CoverPicker } from "@/components/groups/cover-picker";
 import { FormScreen } from "@/components/layout/form-screen";
 import { ThemedText } from "@/components/themed-text";
 import { ChoiceField } from "@/components/ui/choice-field";
@@ -75,15 +74,6 @@ function GroupForm({ group }: { group?: Group }) {
 
   const coverUri = image?.previewUri ?? group?.image_url ?? null;
 
-  async function chooseImage() {
-    const picked = await pickGroupImage();
-    if (picked.kind === "invalid") setErrors((current) => ({ ...current, image: picked.message }));
-    if (picked.kind === "picked") {
-      setErrors((current) => ({ ...current, image: undefined }));
-      setImage({ file: picked.file, previewUri: picked.previewUri });
-    }
-  }
-
   async function submit() {
     if (!name.trim() || !category) return;
     setErrors({});
@@ -148,31 +138,16 @@ function GroupForm({ group }: { group?: Group }) {
       canSubmit={name.trim().length > 0 && category !== null}
       loading={saving}
     >
-      {/* Portada, como la de un grupo de Facebook. */}
-      <View style={styles.field}>
-        <Pressable
-          onPress={chooseImage}
-          disabled={saving}
-          accessibilityRole="button"
-          accessibilityLabel={coverUri ? "Cambiar portada" : "Agregar portada"}
-          style={({ pressed }) => [
-            styles.cover,
-            { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-            pressed && styles.pressed,
-          ]}
-        >
-          {coverUri ? (
-            <Image source={{ uri: coverUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
-          ) : null}
-          <View style={[styles.coverButton, { backgroundColor: theme.backgroundSelected }]}>
-            <SymbolView name={{ ios: "photo", android: "image", web: "image" }} size={18} tintColor={theme.text} />
-            <ThemedText type="smallBold">{coverUri ? "Cambiar portada" : "Agregar portada"}</ThemedText>
-          </View>
-        </Pressable>
-        <ThemedText type="caption" themeColor={errors.image ? "danger" : "textSecondary"}>
-          {errors.image ?? "Opcional. JPG, PNG o WebP de hasta 5 MB."}
-        </ThemedText>
-      </View>
+      <CoverPicker
+        uri={coverUri}
+        onPick={(cover) => {
+          setErrors((current) => ({ ...current, image: undefined }));
+          setImage(cover);
+        }}
+        onInvalid={(message) => setErrors((current) => ({ ...current, image: message }))}
+        error={errors.image}
+        disabled={saving}
+      />
 
       <TextField
         label="Nombre"
@@ -230,24 +205,6 @@ const styles = StyleSheet.create({
   },
   field: {
     gap: Spacing.two,
-  },
-  cover: {
-    width: "100%",
-    aspectRatio: 16 / 9,
-    maxHeight: 240,
-    borderRadius: Radius.large,
-    borderWidth: 1,
-    overflow: "hidden",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  coverButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderRadius: Radius.full,
   },
   pressed: {
     opacity: 0.8,
