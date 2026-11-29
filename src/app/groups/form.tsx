@@ -108,27 +108,32 @@ function GroupForm({ group }: { group?: Group }) {
       return;
     }
 
+    let imageFailed = false;
     if (image) {
       try {
         saved = await uploadGroupImage(saved.id, image.file);
       } catch (e) {
         // El grupo ya quedó guardado: se avisa y se sigue; la portada se puede cambiar desde "Editar".
+        imageFailed = true;
         showToast({
-          title: "El grupo se guardó, pero la portada no",
-          message: e instanceof ApiError ? (e.field("image") ?? e.message) : "Intenta subirla de nuevo.",
+          title: editing ? "Se guardaron los cambios, pero no la portada" : "El grupo se creó, pero sin portada",
+          message: `${e instanceof ApiError ? (e.field("image") ?? e.message) : "No se pudo subir la imagen."} Puedes subirla desde "Editar".`,
           tone: "danger",
         });
       }
     }
 
     if (editing) {
-      showToast({ title: "Cambios guardados", tone: "success" });
+      // Con la portada fallida ya se avisó arriba; un segundo aviso de éxito lo taparía.
+      if (!imageFailed) showToast({ title: "Cambios guardados", tone: "success" });
       router.back();
     } else {
-      showToast({
-        title: "Grupo creado",
-        message: "Un moderador de tu universidad lo revisará. Mientras, lo ves en Tus grupos.",
-      });
+      if (!imageFailed) {
+        showToast({
+          title: "Grupo creado",
+          message: "Un moderador de tu universidad lo revisará. Mientras, lo ves en Tus grupos.",
+        });
+      }
       // Reemplaza el formulario por el grupo nuevo: "atrás" regresa a Grupos, no al formulario.
       router.replace({ pathname: "/groups/[groupId]", params: { groupId: String(saved.id) } });
     }
