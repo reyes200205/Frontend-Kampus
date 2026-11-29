@@ -10,6 +10,7 @@ import { careersFor } from "@/constants/careers";
 import { MaxCareerLength } from "@/constants/profile";
 import { FontFamily, FontSize, MinTouchSize, Radius, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
+import { findUniversity, useUniversities } from "@/hooks/use-universities";
 
 type Props = {
   value: string;
@@ -25,7 +26,9 @@ type Props = {
  */
 export function CareerField({ value, onChange, universityId, error }: Props) {
   const theme = useTheme();
-  const careers = useMemo(() => careersFor(universityId), [universityId]);
+  // Las carreras se buscan por nombre corto; mientras carga el catálogo se ofrecen todas.
+  const universityShortName = findUniversity(useUniversities(), universityId)?.short_name;
+  const careers = useMemo(() => careersFor(universityShortName), [universityShortName]);
   // Hasta que el estudiante elige, se deduce del valor (puede llegar después, al cargar el perfil).
   const [forcedCustom, setCustom] = useState<boolean | null>(null);
   const custom = forcedCustom ?? (value.trim() !== "" && !careers.includes(value));

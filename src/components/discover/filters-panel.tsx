@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { TextField } from "@/components/ui/text-field";
 import { Spacing } from "@/constants/theme";
-import { Universities } from "@/constants/universities";
+import { useUniversities } from "@/hooks/use-universities";
 import { EmptyFilters } from "@/services/discovery";
 import type { DiscoveryFilters } from "@/types/discovery";
 import type { Interest } from "@/types/profile";
@@ -26,6 +26,7 @@ export type FiltersPanelProps = {
 /** Filtros de Descubrir: universidades, carrera e intereses (RF-06). */
 export function FiltersPanel({ value, interests, saving, error, onApply }: FiltersPanelProps) {
   const [draft, setDraft] = useState(value);
+  const universities = useUniversities();
 
   function toggle(list: number[], id: number) {
     return list.includes(id) ? list.filter((item) => item !== id) : [...list, id];
@@ -35,10 +36,10 @@ export function FiltersPanel({ value, interests, saving, error, onApply }: Filte
     <View style={styles.container}>
       <Section title="Universidades" hint="Sin selección: todas.">
         <View style={styles.chips}>
-          {Universities.map((university) => (
+          {universities.map((university) => (
             <Chip
               key={university.id}
-              label={university.shortName}
+              label={university.short_name}
               selected={draft.universities.includes(university.id)}
               onPress={() =>
                 setDraft({ ...draft, universities: toggle(draft.universities, university.id) })

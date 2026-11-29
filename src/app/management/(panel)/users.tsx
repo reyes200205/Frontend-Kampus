@@ -14,10 +14,11 @@ import { SearchField } from "@/components/ui/search-field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SelectField } from "@/components/ui/select-field";
 import { showToast } from "@/components/ui/toast";
-import { MaxReasonLength, Universities, formatShortDate } from "@/constants/management";
+import { MaxReasonLength, formatShortDate } from "@/constants/management";
 import { Spacing } from "@/constants/theme";
 import { usePaginated } from "@/hooks/use-paginated";
 import { useSession } from "@/hooks/use-session";
+import { useUniversities } from "@/hooks/use-universities";
 import { getAdminUser, getAdminUsers, reactivateAdminUser, suspendAdminUser } from "@/services/admin";
 import { ApiError } from "@/services/api";
 import type { AdminUser, AdminUserSort, AdminUserStatus } from "@/types/admin";
@@ -51,6 +52,7 @@ const roleLabel: Record<UserRole, string> = {
 /** Usuarios visibles según el alcance que aplica el backend al rol autenticado. */
 export default function AdminUsersScreen() {
   const { user } = useSession();
+  const universities = useUniversities();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<AdminUserStatus>("all");
   const [role, setRole] = useState<UserRole | "all">("student");
@@ -133,7 +135,7 @@ export default function AdminUsersScreen() {
           <SelectField label="Rol" options={[...roleOptions]} value={role} onChange={setRole} />
           <SelectField
             label="Universidad"
-            options={[{ value: "all" as const, label: "Todas" }, ...Universities.map((u) => ({ value: u.id, label: u.short_name }))]}
+            options={[{ value: "all" as const, label: "Todas" }, ...universities.map((u) => ({ value: u.id, label: u.short_name }))]}
             value={university}
             onChange={setUniversity}
           />

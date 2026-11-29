@@ -7,10 +7,10 @@ import { ThemedText } from "@/components/themed-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Universities } from "@/constants/management";
 import { Spacing } from "@/constants/theme";
 import { endSession } from "@/hooks/end-session";
 import { useSession } from "@/hooks/use-session";
+import { findUniversity, useUniversities } from "@/hooks/use-universities";
 import { useTheme } from "@/hooks/use-theme";
 import { RoleLabels } from "@/utils/roles";
 
@@ -18,6 +18,7 @@ import { RoleLabels } from "@/utils/roles";
 export default function ManagementAccountScreen() {
   const theme = useTheme();
   const { user } = useSession();
+  const universities = useUniversities();
 
   async function handleSignOut() {
     // Revoca el token en el backend; si falla (sin red, token vencido) igual se cierra la sesión local.
@@ -27,7 +28,7 @@ export default function ManagementAccountScreen() {
 
   if (!user) return null;
 
-  const university = Universities.find((item) => item.id === user.university_id);
+  const university = findUniversity(universities, user.university_id);
   const details = [
     { label: "Correo", value: user.email },
     { label: "Rol", value: RoleLabels[user.role] },
