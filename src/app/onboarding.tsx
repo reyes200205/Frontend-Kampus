@@ -33,7 +33,7 @@ import { isStaff } from "@/utils/roles";
 
 /** Pasos obligatorios, en el orden que manda el backend en `completion.missing` (T-49). */
 const Steps: { key: ProfileStep; title: string; subtitle: string }[] = [
-  { key: "basics", title: "¿Cómo te llamas?", subtitle: "Así te verán los demás estudiantes." },
+  { key: "basics", title: "¿Cuándo naciste?", subtitle: "En tu perfil solo se muestra tu edad, no la fecha." },
   { key: "gender", title: "¿Cómo te identificas?", subtitle: "Solo se muestra en tu perfil." },
   { key: "studies", title: "¿Qué estudias?", subtitle: "Ayuda a que te encuentren compañeros de tu carrera." },
   { key: "interests", title: "¿Qué te gusta?", subtitle: `Elige al menos ${MinInterests} intereses.` },
@@ -44,7 +44,7 @@ const Steps: { key: ProfileStep; title: string; subtitle: string }[] = [
 /** Límite inferior razonable del selector de fecha. */
 const MinBirthdate = new Date(1940, 0, 1);
 
-type Errors = Partial<Record<"name" | "birthdate" | "gender" | "career" | "semester" | "interests" | "bio" | "form", string>>;
+type Errors = Partial<Record<"birthdate" | "gender" | "career" | "semester" | "interests" | "bio" | "form", string>>;
 
 /** Primer paso pendiente; si no falta nada, `null`. */
 function firstMissing(profile: Profile | null): number | null {
@@ -68,7 +68,6 @@ export default function OnboardingScreen() {
   const [errors, setErrors] = useState<Errors>({});
   const [catalog, setCatalog] = useState<Interest[] | null>(null);
 
-  const [name, setName] = useState(user?.name ?? "");
   const [birthdate, setBirthdate] = useState("");
   const [gender, setGender] = useState<Gender | null>(null);
   const [career, setCareer] = useState("");
@@ -89,7 +88,6 @@ export default function OnboardingScreen() {
     if (!fetched || !profile || prefilled.current) return;
     prefilled.current = true;
     const details = profile.profile;
-    setName(profile.user.name);
     setBirthdate(details?.birthdate ?? "");
     setGender(details?.gender ?? null);
     setCareer(details?.career ?? "");
@@ -132,7 +130,6 @@ export default function OnboardingScreen() {
     } catch (e) {
       if (e instanceof ApiError && e.status === 422) {
         setErrors({
-          name: e.field("name"),
           birthdate: e.field("birthdate"),
           gender: e.field("gender"),
           career: e.field("career"),
@@ -155,7 +152,6 @@ export default function OnboardingScreen() {
     const next: Errors = {};
 
     if (key === "basics") {
-      if (name.trim().length < 2) next.name = "Escribe tu nombre.";
       if (!birthdate.trim()) next.birthdate = "Elige tu fecha de nacimiento.";
       else next.birthdate = validateBirthdate(birthdate);
     }
@@ -173,7 +169,7 @@ export default function OnboardingScreen() {
     setErrors(clean);
     if (Object.keys(clean).length > 0) return;
 
-    if (key === "basics") void save(step, () => updateProfile({ name: name.trim(), birthdate: birthdate.trim() }));
+    if (key === "basics") void save(step, () => updateProfile({ birthdate: birthdate.trim() }));
     if (key === "gender" && gender) void save(step, () => updateProfile({ gender }));
     if (key === "studies") void save(step, () => updateProfile({ career: career.trim(), semester }));
     if (key === "interests") void save(step, () => updateInterests(interestIds));
@@ -216,7 +212,7 @@ export default function OnboardingScreen() {
   }
 
   if (step === "done") {
-    const firstName = (profile?.user.name ?? name).split(" ")[0];
+    const firstName = (profile?.user.name ?? user?.name ?? "").split(" ")[0];
     return (
       <SafeAreaView style={[styles.flex, { backgroundColor: theme.background }]}>
         <View style={[styles.inner, styles.doneContent]}>
@@ -297,28 +293,17 @@ export default function OnboardingScreen() {
             </View>
 
             {current.key === "basics" && (
-              <>
-                <TextField
-                  label="Nombre completo"
-                  icon={{ ios: "person", android: "person", web: "person" }}
-                  value={name}
-                  onChangeText={setName}
-                  error={errors.name}
-                  autoCapitalize="words"
-                  autoComplete="name"
-                  maxLength={255}
-                />
-                <DateField
-                  label="Fecha de nacimiento"
-                  placeholder="Elige tu fecha de nacimiento"
-                  value={birthdate}
-                  onChange={setBirthdate}
-                  hint={`Solo se muestra tu edad. Debes tener al menos ${MinAge} años.`}
-                  error={errors.birthdate}
-                  minimumDate={MinBirthdate}
-                  maximumDate={latestBirthdate()}
-                />
-              </>
+              // El nombre ya se pidió al registrarse (nombre y apellido); se cambia en Perfil → Editar.
+              <DateField
+                label="Fecha de nacimiento"
+                placeholder="Elige tu fecha de nacimiento"
+                value={birthdate}
+                onChange={setBirthdate}
+                hint={`Debes tener al menos ${MinAge} años.`}
+                error={errors.birthdate}
+                minimumDate={MinBirthdate}
+                maximumDate={latestBirthdate()}
+              />
             )}
 
             {current.key === "gender" && (
