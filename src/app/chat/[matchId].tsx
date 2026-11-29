@@ -206,17 +206,24 @@ export default function ChatScreen() {
               tintColor={theme.text}
             />
           </Pressable>
-          {match && <Avatar uri={match.user.photo_url} name={match.user.name} size={40} />}
-          <View style={styles.flex}>
-            <ThemedText type="smallBold" numberOfLines={1} accessibilityRole="header">
-              {name}
-            </ThemedText>
-            {match?.user.university && (
-              <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1}>
-                {match.user.university.short_name}
+          {/* Como en WhatsApp: tocar la foto o el nombre abre la info del match (T-22). */}
+          <Pressable
+            onPress={() => router.push({ pathname: "/match/[matchId]", params: { matchId: String(matchId) } })}
+            disabled={!match || unavailable}
+            accessibilityRole="button"
+            accessibilityLabel={`Ver la info de ${name}`}
+            style={({ pressed }) => [styles.peer, pressed && styles.pressed]}
+          >
+            {match && <Avatar uri={match.user.photo_url} name={match.user.name} size={40} />}
+            <View style={styles.flex}>
+              <ThemedText type="smallBold" numberOfLines={1} accessibilityRole="header">
+                {name}
               </ThemedText>
-            )}
-          </View>
+              <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1}>
+                {match && !unavailable ? "Toca para ver la info" : (match?.user.university?.short_name ?? "")}
+              </ThemedText>
+            </View>
+          </Pressable>
           {/* Videollamada y llamada de voz (T-20), como en WhatsApp. */}
           {!unavailable && (
             <View style={[styles.callActions, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
@@ -287,6 +294,12 @@ export default function ChatScreen() {
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
+  },
+  peer: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.two + 4,
   },
   header: {
     flexDirection: "row",
