@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { StyleSheet, View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
@@ -6,6 +7,9 @@ import { DateField } from "@/components/ui/date-field";
 import { fromIsoDate, toIsoDate } from "@/components/ui/date-field.types";
 import { Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/text-field";
+import { TimeField } from "@/components/ui/time-field";
+import { parseTime } from "@/components/ui/time-field.types";
+import { Spacing } from "@/constants/theme";
 import { ApiError } from "@/services/api";
 import { createGroupActivity, updateGroupActivity } from "@/services/groups";
 import type { GroupActivity } from "@/types/groups";
@@ -28,15 +32,6 @@ export type ActivityFormDialogProps = {
 
 function pad(value: number) {
   return String(value).padStart(2, "0");
-}
-
-/** "18:30" → [18, 30], o `null` si no es una hora válida de 24 horas. */
-function parseTime(value: string): [number, number] | null {
-  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
-  if (!match) return null;
-  const hours = Number(match[1]);
-  const minutes = Number(match[2]);
-  return hours < 24 && minutes < 60 ? [hours, minutes] : null;
 }
 
 /**
@@ -65,10 +60,10 @@ function ActivityForm({ groupId, activity, onClose, onSaved }: ActivityFormDialo
     const day = fromIsoDate(date);
     if (!day) next.date = "Elige la fecha.";
     const clock = parseTime(time);
-    if (!clock) next.time = "Escribe la hora en formato 24 h, por ejemplo 18:30.";
+    if (!clock) next.time = "Elige la hora.";
     let startsAt: Date | null = null;
     if (day && clock) {
-      startsAt = new Date(day.getFullYear(), day.getMonth(), day.getDate(), clock[0], clock[1]);
+      startsAt = new Date(day.getFullYear(), day.getMonth(), day.getDate(), clock.hours, clock.minutes);
       if (startsAt.getTime() <= Date.now()) next.time = "La actividad tiene que ser en el futuro.";
     }
     setErrors(next);
@@ -126,25 +121,22 @@ function ActivityForm({ groupId, activity, onClose, onSaved }: ActivityFormDialo
         maxLength={MaxTitleLength}
         error={errors.title}
       />
-      <DateField
-        label="Fecha"
-        value={date}
-        onChange={setDate}
-        placeholder="Elige el día"
-        minimumDate={new Date()}
-        error={errors.date}
-      />
-      <TextField
-        label="Hora"
-        icon={{ ios: "clock", android: "schedule", web: "schedule" }}
-        placeholder="18:30"
-        value={time}
-        onChangeText={setTime}
-        keyboardType="numbers-and-punctuation"
-        maxLength={5}
-        hint="En formato de 24 horas."
-        error={errors.time}
-      />
+      {/* Fecha y hora lado a lado; en pantallas angostas, una debajo de la otra. */}
+      <View style={styles.when}>
+        <View style={styles.date}>
+          <DateField
+            label="Fecha"
+            value={date}
+            onChange={setDate}
+            placeholder="Elige el día"
+            minimumDate={new Date()}
+            error={errors.date}
+          />
+        </View>
+        <View style={styles.time}>
+          <TimeField label="Hora" value={time} onChange={setTime} error={errors.time} />
+        </View>
+      </View>
       <TextField
         label="Lugar (opcional)"
         icon={{ ios: "mappin.and.ellipse", android: "location_on", web: "location_on" }}
@@ -171,3 +163,19 @@ function ActivityForm({ groupId, activity, onClose, onSaved }: ActivityFormDialo
     </Dialog>
   );
 }
+
+const styles = StyleSheet.create({
+  when: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: Spacing.three,
+  },
+  date: {
+    flexGrow: 2,
+    flexBasis: 240,
+  },
+  time: {
+    flexGrow: 1,
+    flexBasis: 160,
+  },
+});
