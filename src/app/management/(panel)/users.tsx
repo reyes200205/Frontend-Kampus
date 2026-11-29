@@ -128,18 +128,23 @@ export default function AdminUsersScreen() {
       <SegmentedControl options={statusOptions as any} value={status} onChange={setStatus} accessibilityLabel="Estado de usuarios" />
       <View style={styles.filters}>
         <SearchField value={search} onChangeText={setSearch} placeholder="Buscar por nombre o correo" style={styles.search} />
-        <ChoiceField label="Rol" options={roleOptions as any} value={role} onChange={setRole} />
-        <ChoiceField label="Ordenar" options={sortOptions as any} value={sort} onChange={setSort} />
+        {/* El moderador solo ve estudiantes de su universidad (backend), así que Rol y Universidad son del administrador. */}
         {user?.role === "admin" && (
-          <ChoiceField
-            label="Universidad"
-            options={[{ value: "all" as const, label: "Todas" }, ...Universities.map((u) => ({ value: u.id, label: u.short_name }))]}
-            value={university}
-            onChange={setUniversity}
-          />
+          <View style={styles.filterRow}>
+            <ChoiceField inline label="Rol" options={roleOptions as any} value={role} onChange={setRole} />
+            <ChoiceField
+              inline
+              label="Universidad"
+              options={[{ value: "all" as const, label: "Todas" }, ...Universities.map((u) => ({ value: u.id, label: u.short_name }))]}
+              value={university}
+              onChange={setUniversity}
+            />
+          </View>
         )}
       </View>
-      <TableToolbar title="Cuentas registradas" count={list.total} />
+      <TableToolbar title="Cuentas registradas" count={list.total}>
+        <ChoiceField inline label="Ordenar" options={sortOptions as any} value={sort} onChange={setSort} />
+      </TableToolbar>
       <DataTable
         columns={columns}
         items={list.items}
@@ -239,6 +244,7 @@ function Detail({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   filters: { gap: Spacing.three },
+  filterRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: Spacing.five, rowGap: Spacing.two },
   search: { minWidth: 260 },
   userCell: { gap: Spacing.half },
   detailGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.three },
