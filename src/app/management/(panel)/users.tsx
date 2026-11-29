@@ -8,11 +8,11 @@ import { ReasonDialog } from "@/components/management/reason-dialog";
 import { ThemedText } from "@/components/themed-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ChoiceField } from "@/components/ui/choice-field";
 import { Dialog } from "@/components/ui/dialog";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchField } from "@/components/ui/search-field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SelectField } from "@/components/ui/select-field";
 import { showToast } from "@/components/ui/toast";
 import { MaxReasonLength, Universities, formatShortDate } from "@/constants/management";
 import { Spacing } from "@/constants/theme";
@@ -129,22 +129,18 @@ export default function AdminUsersScreen() {
       <View style={styles.filters}>
         <SearchField value={search} onChangeText={setSearch} placeholder="Buscar por nombre o correo" style={styles.search} />
         {/* El moderador solo ve estudiantes de su universidad (backend), así que Rol y Universidad son del administrador. */}
-        {user?.role === "admin" && (
-          <View style={styles.filterRow}>
-            <ChoiceField inline label="Rol" options={roleOptions as any} value={role} onChange={setRole} />
-            <ChoiceField
-              inline
-              label="Universidad"
-              options={[{ value: "all" as const, label: "Todas" }, ...Universities.map((u) => ({ value: u.id, label: u.short_name }))]}
-              value={university}
-              onChange={setUniversity}
-            />
-          </View>
-        )}
+        {user?.role === "admin" && <>
+          <SelectField label="Rol" options={[...roleOptions]} value={role} onChange={setRole} />
+          <SelectField
+            label="Universidad"
+            options={[{ value: "all" as const, label: "Todas" }, ...Universities.map((u) => ({ value: u.id, label: u.short_name }))]}
+            value={university}
+            onChange={setUniversity}
+          />
+        </>}
+        <SelectField label="Ordenar" options={[...sortOptions]} value={sort} onChange={setSort} />
       </View>
-      <TableToolbar title="Cuentas registradas" count={list.total}>
-        <ChoiceField inline label="Ordenar" options={sortOptions as any} value={sort} onChange={setSort} />
-      </TableToolbar>
+      <TableToolbar title="Cuentas registradas" count={list.total} />
       <DataTable
         columns={columns}
         items={list.items}
@@ -243,9 +239,8 @@ function Detail({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  filters: { gap: Spacing.three },
-  filterRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: Spacing.five, rowGap: Spacing.two },
-  search: { minWidth: 260 },
+  filters: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: Spacing.four, rowGap: Spacing.two },
+  search: { flexGrow: 1, flexBasis: 260 },
   userCell: { gap: Spacing.half },
   detailGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.three },
   detail: { minWidth: 180, flexGrow: 1, gap: Spacing.half },

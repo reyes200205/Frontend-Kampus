@@ -11,8 +11,6 @@ export type ChoiceFieldProps<T extends string | number> = {
   onChange: (value: T) => void;
   hint?: string;
   error?: string;
-  /** Etiqueta a la izquierda de los chips, en la misma fila: para filtros compactos. */
-  inline?: boolean;
 };
 
 /** Campo de opción única con chips (categoría, rol, universidad). */
@@ -23,10 +21,9 @@ export function ChoiceField<T extends string | number>({
   onChange,
   hint,
   error,
-  inline = false,
 }: ChoiceFieldProps<T>) {
   return (
-    <View style={[styles.field, inline && styles.inline]}>
+    <View style={styles.field}>
       <ThemedText type="small" style={styles.label}>
         {label}
       </ThemedText>
@@ -52,11 +49,6 @@ export function ChoiceField<T extends string | number>({
 const styles = StyleSheet.create({
   field: {
     gap: Spacing.two,
-  },
-  inline: {
-    flexDirection: "row",
-    alignItems: "center",
-    flexWrap: "wrap",
   },
   label: {
     fontFamily: FontFamily.medium,
