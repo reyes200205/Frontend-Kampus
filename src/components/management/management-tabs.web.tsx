@@ -5,7 +5,6 @@ import { Pressable, StyleSheet, Text, View, type PressableInstance } from 'react
 
 import { KampusLogo } from '@/components/kampus-logo';
 import { Avatar } from '@/components/matches/avatar';
-import { Universities } from '@/constants/management';
 import {
   ManagementAccountItem,
   ManagementSections,
@@ -16,6 +15,7 @@ import { FontFamily, MinTouchSize, Radius, Spacing } from '@/constants/theme';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { refreshPendingGroups, usePendingGroupsCount } from '@/hooks/use-pending-groups';
 import { useTheme } from '@/hooks/use-theme';
+import { findUniversity, useUniversities } from '@/hooks/use-universities';
 import type { User } from '@/types/auth';
 import { RoleLabels } from '@/utils/roles';
 
@@ -35,6 +35,7 @@ type Mode = 'sidebar' | 'rail' | 'bottom';
  */
 export function ManagementTabs({ user }: { user: User }) {
   const theme = useTheme();
+  const universities = useUniversities();
   const { isTablet, isDesktop } = useBreakpoint();
   const pending = usePendingGroupsCount();
   const mode: Mode = isDesktop ? 'sidebar' : isTablet ? 'rail' : 'bottom';
@@ -44,7 +45,7 @@ export function ManagementTabs({ user }: { user: User }) {
     void refreshPendingGroups();
   }, []);
 
-  const university = Universities.find((item) => item.id === user.university_id);
+  const university = findUniversity(universities, user.university_id);
   const scope = user.role === 'admin' ? 'Todas las universidades' : (university?.name ?? 'Tu universidad');
 
   return (

@@ -8,16 +8,17 @@ import { ReasonDialog } from "@/components/management/reason-dialog";
 import { ThemedText } from "@/components/themed-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ChoiceField } from "@/components/ui/choice-field";
 import { Dialog } from "@/components/ui/dialog";
 import { Pagination } from "@/components/ui/pagination";
 import { SearchField } from "@/components/ui/search-field";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { SelectField } from "@/components/ui/select-field";
 import { showToast } from "@/components/ui/toast";
-import { MaxReasonLength, Universities, formatShortDate } from "@/constants/management";
+import { MaxReasonLength, formatShortDate } from "@/constants/management";
 import { Spacing } from "@/constants/theme";
 import { usePaginated } from "@/hooks/use-paginated";
 import { useSession } from "@/hooks/use-session";
+import { useUniversities } from "@/hooks/use-universities";
 import { getAdminUser, getAdminUsers, reactivateAdminUser, suspendAdminUser } from "@/services/admin";
 import { ApiError } from "@/services/api";
 import type { AdminUser, AdminUserSort, AdminUserStatus } from "@/types/admin";
@@ -51,6 +52,7 @@ const roleLabel: Record<UserRole, string> = {
 /** Usuarios visibles según el alcance que aplica el backend al rol autenticado. */
 export default function AdminUsersScreen() {
   const { user } = useSession();
+  const universities = useUniversities();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<AdminUserStatus>("all");
   const [role, setRole] = useState<UserRole | "all">("student");
@@ -128,16 +130,17 @@ export default function AdminUsersScreen() {
       <SegmentedControl options={statusOptions as any} value={status} onChange={setStatus} accessibilityLabel="Estado de usuarios" />
       <View style={styles.filters}>
         <SearchField value={search} onChangeText={setSearch} placeholder="Buscar por nombre o correo" style={styles.search} />
-        <ChoiceField label="Rol" options={roleOptions as any} value={role} onChange={setRole} />
-        <ChoiceField label="Ordenar" options={sortOptions as any} value={sort} onChange={setSort} />
-        {user?.role === "admin" && (
-          <ChoiceField
+        {/* El moderador solo ve estudiantes de su universidad (backend), así que Rol y Universidad son del administrador. */}
+        {user?.role === "admin" && <>
+          <SelectField label="Rol" options={[...roleOptions]} value={role} onChange={setRole} />
+          <SelectField
             label="Universidad"
-            options={[{ value: "all" as const, label: "Todas" }, ...Universities.map((u) => ({ value: u.id, label: u.short_name }))]}
+            options={[{ value: "all" as const, label: "Todas" }, ...universities.map((u) => ({ value: u.id, label: u.short_name }))]}
             value={university}
             onChange={setUniversity}
           />
-        )}
+        </>}
+        <SelectField label="Ordenar" options={[...sortOptions]} value={sort} onChange={setSort} />
       </View>
       <TableToolbar title="Cuentas registradas" count={list.total} />
       <DataTable
@@ -238,8 +241,8 @@ function Detail({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  filters: { gap: Spacing.three },
-  search: { minWidth: 260 },
+  filters: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: Spacing.four, rowGap: Spacing.two },
+  search: { flexGrow: 1, flexBasis: 260 },
   userCell: { gap: Spacing.half },
   detailGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.three },
   detail: { minWidth: 180, flexGrow: 1, gap: Spacing.half },

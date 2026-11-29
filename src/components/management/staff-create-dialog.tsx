@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { ChoiceField } from "@/components/ui/choice-field";
 import { Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/text-field";
-import { MaxReasonLength, StaffRoleOptions, Universities } from "@/constants/management";
+import { MaxReasonLength, StaffRoleOptions } from "@/constants/management";
+import { useUniversities } from "@/hooks/use-universities";
 import { createStaff } from "@/services/admin";
 import { ApiError } from "@/services/api";
 import type { StaffMember, StaffRole } from "@/types/admin";
@@ -31,6 +32,7 @@ export function StaffCreateDialog(props: StaffCreateDialogProps) {
 }
 
 function StaffCreateForm({ onClose, onCreated }: StaffCreateDialogProps) {
+  const universities = useUniversities();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<StaffRole>("moderator");
@@ -109,7 +111,7 @@ function StaffCreateForm({ onClose, onCreated }: StaffCreateDialogProps) {
       {moderator && (
         <ChoiceField
           label="Universidad"
-          options={Universities.map((item) => ({ value: item.id, label: item.short_name }))}
+          options={universities.map((item) => ({ value: item.id, label: item.short_name }))}
           value={universityId}
           onChange={setUniversityId}
           hint="No se puede cambiar después."

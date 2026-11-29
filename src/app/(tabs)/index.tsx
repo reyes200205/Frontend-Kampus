@@ -24,12 +24,12 @@ import { ThemedText } from "@/components/themed-text";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Universities } from "@/constants/management";
 import { BottomTabInset, MinTouchSize, Radius, Spacing } from "@/constants/theme";
 import { useBreakpoint } from "@/hooks/use-breakpoint";
 import { useDiscovery } from "@/hooks/use-discovery";
 import { useProfile } from "@/hooks/use-profile";
 import { useSession } from "@/hooks/use-session";
+import { findUniversity, useUniversities } from "@/hooks/use-universities";
 import { loadLocation, useLocation } from "@/hooks/use-location";
 import { useTheme } from "@/hooks/use-theme";
 import { ApiError } from "@/services/api";
@@ -167,7 +167,7 @@ function Greeting() {
     ? [...profile.profile.photos].sort((a, b) => a.position - b.position)[0]?.temporary_url
     : undefined;
   const name = user?.name ?? "";
-  const university = Universities.find((item) => item.id === user?.university_id)?.short_name;
+  const university = findUniversity(useUniversities(), user?.university_id)?.short_name;
 
   return (
     <Pressable onPress={() => router.navigate("/profile")} accessibilityRole="link" style={styles.greeting}>

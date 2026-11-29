@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { ChoiceField } from "@/components/ui/choice-field";
 import { Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/text-field";
-import { GroupCategoryOptions, Universities } from "@/constants/management";
+import { GroupCategoryOptions } from "@/constants/management";
+import { useUniversities } from "@/hooks/use-universities";
 import { createOfficialGroup } from "@/services/admin";
 import { ApiError } from "@/services/api";
 import type { AdminGroup, GroupCategory } from "@/types/admin";
@@ -33,6 +34,7 @@ export function OfficialGroupDialog(props: OfficialGroupDialogProps) {
 }
 
 function OfficialGroupForm({ canChooseUniversity, onClose, onCreated }: OfficialGroupDialogProps) {
+  const universities = useUniversities();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState<GroupCategory | null>(null);
@@ -117,7 +119,7 @@ function OfficialGroupForm({ canChooseUniversity, onClose, onCreated }: Official
           label="Universidad"
           options={[
             { value: AllUniversities, label: "Todas" },
-            ...Universities.map((item) => ({ value: item.id, label: item.short_name })),
+            ...universities.map((item) => ({ value: item.id, label: item.short_name })),
           ]}
           value={universityId}
           onChange={setUniversityId}
