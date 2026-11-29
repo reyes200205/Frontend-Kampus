@@ -60,8 +60,9 @@ export default function AdminReportsScreen() {
 
   const fetchPage = useCallback((page: number) => getAdminReports({ status, reason }, page), [status, reason]);
   const list = usePaginated(fetchPage, "No se pudieron cargar los reportes.");
+  const { reload } = list;
 
-  useFocusEffect(useCallback(() => { void list.reload(); }, [list.reload]));
+  useFocusEffect(useCallback(() => { void reload(); }, [reload]));
 
   const query = search.trim().toLowerCase();
   const visible = list.items.filter((item) =>
@@ -103,7 +104,7 @@ export default function AdminReportsScreen() {
         title: decision === "reviewed" ? "Reporte resuelto" : "Reporte descartado",
         message: decision === "reviewed" && suspend ? "La cuenta reportada también fue suspendida." : "La decisión quedó registrada.",
       });
-      void list.reload();
+      void reload();
     } catch (error) {
       throw error;
     } finally {
@@ -144,7 +145,7 @@ export default function AdminReportsScreen() {
         keyExtractor={(item) => item.id}
         status={list.status}
         error={list.error}
-        onRetry={list.reload}
+        onRetry={reload}
         empty={{ icon: { ios: "flag", android: "flag", web: "flag" }, title: "Sin reportes", message: "No hay reportes que coincidan con los filtros seleccionados." }}
         footer={<Pagination page={list.page} lastPage={list.lastPage} onChange={list.setPage} />}
       />
