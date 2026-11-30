@@ -1,18 +1,16 @@
 import { router, useFocusEffect } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Screen } from "@/components/layout/screen";
 import { HeroOverlap, ProfileHero } from "@/components/profile/profile-hero";
-import { PasswordDialog } from "@/components/security/password-dialog";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { MenuGroup, MenuRow } from "@/components/ui/menu-list";
-import { showToast } from "@/components/ui/toast";
 import { ageFromBirthdate, MinInterests } from "@/constants/profile";
 import {
   BottomTabInset,
@@ -25,8 +23,6 @@ import { endSession } from "@/hooks/end-session";
 import { loadLocation, useLocation } from "@/hooks/use-location";
 import { loadProfile, useProfile } from "@/hooks/use-profile";
 import { useTheme } from "@/hooks/use-theme";
-import { deleteAccount } from "@/services/account";
-import { getBlockedUsers } from "@/services/safety";
 
 /**
  * Perfil del estudiante (T-08, RF-03): portada con las fotos y, encima, la hoja con nombre, datos,
@@ -39,17 +35,10 @@ export default function ProfileScreen() {
   const { location } = useLocation();
 
   // Se pide al entrar a la pestaña: así también se renuevan las URL firmadas de las fotos.
-  // Cuántas personas bloqueó, para "Bloqueados · 3 personas" (T-22); sin dato, la fila no muestra número.
-  const [blockedCount, setBlockedCount] = useState<number | null>(null);
-  const [deleting, setDeleting] = useState(false);
-
   useFocusEffect(
     useCallback(() => {
       loadProfile();
       void loadLocation();
-      getBlockedUsers()
-        .then((res) => setBlockedCount(res.meta.total))
-        .catch(() => setBlockedCount(null));
     }, []),
   );
 
@@ -57,16 +46,6 @@ export default function ProfileScreen() {
     // Revoca el token en el backend; si falla (sin red, token vencido) igual se cierra la sesión local.
     await endSession({ revoke: true });
     router.replace("/auth/login");
-  }
-
-  // Eliminar la cuenta (T-23, RF-16): la API pide la contraseña y borra todo de inmediato.
-  async function handleDeleteAccount(password: string) {
-    const { message } = await deleteAccount(password);
-    setDeleting(false);
-    // El backend ya cerró todas sus sesiones; aquí solo se limpia lo local.
-    await endSession();
-    router.replace("/auth/login");
-    showToast({ title: "Cuenta eliminada", message });
   }
 
   const goToEdit = () => router.push("/profile/edit");
@@ -199,18 +178,6 @@ export default function ProfileScreen() {
                 onPress={() => router.push("/profile/security")}
               />
               <MenuRow
-                icon={{ ios: "hand.raised", android: "block", web: "block" }}
-                label="Bloqueados"
-                value={
-                  blockedCount === null
-                    ? undefined
-                    : blockedCount === 0
-                      ? "Nadie"
-                      : `${blockedCount} ${blockedCount === 1 ? "persona" : "personas"}`
-                }
-                onPress={() => router.push("/profile/blocked")}
-              />
-              <MenuRow
                 icon={{ ios: "doc.text", android: "description", web: "description" }}
                 label="Privacidad y normas"
                 onPress={() => router.push("/profile/legal")}
@@ -224,25 +191,11 @@ export default function ProfileScreen() {
                 onPress={handleSignOut}
                 destructive
               />
-              <MenuRow
-                icon={{ ios: "trash", android: "delete", web: "delete" }}
-                label="Eliminar cuenta"
-                onPress={() => setDeleting(true)}
-                destructive
-              />
             </MenuGroup>
           </View>
         </View>
       </ScrollView>
 
-      <PasswordDialog
-        visible={deleting}
-        title="¿Eliminar tu cuenta?"
-        description="Se borran tu perfil, tus fotos, tus matches con sus chats y tu lugar en los grupos. No se puede deshacer. Escribe tu contraseña para confirmar."
-        confirmLabel="Eliminar cuenta"
-        onClose={() => setDeleting(false)}
-        onSubmit={handleDeleteAccount}
-      />
     </SafeAreaView>
   );
 }

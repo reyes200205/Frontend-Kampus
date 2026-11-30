@@ -1,3 +1,4 @@
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -11,8 +12,11 @@ import { Button } from "@/components/ui/button";
 import { MenuGroup, MenuRow } from "@/components/ui/menu-list";
 import { showToast } from "@/components/ui/toast";
 import { MaxFormWidth, Spacing } from "@/constants/theme";
+import { endSession } from "@/hooks/end-session";
 import { useTheme } from "@/hooks/use-theme";
+import { deleteAccount } from "@/services/account";
 import { ApiError } from "@/services/api";
+import { getBlockedUsers } from "@/services/safety";
 import {
   disableTwoFactor,
   getTwoFactorStatus,
@@ -28,7 +32,7 @@ type View_ =
   | { kind: "codes"; codes: string[] };
 
 /** Acción que espera la contraseña actual en el diálogo. */
-type PasswordAction = "enable" | "disable" | "regenerate";
+type PasswordAction = "enable" | "disable" | "regenerate" | "delete";
 
 const PasswordCopy: Record<PasswordAction, { title: string; description: string; confirm: string }> = {
   enable: {
@@ -46,6 +50,13 @@ const PasswordCopy: Record<PasswordAction, { title: string; description: string;
     description: "Los códigos de respaldo que tienes ahora dejarán de servir.",
     confirm: "Generar",
   },
+  // Eliminar la cuenta (T-23, RF-16): la API pide la contraseña y borra todo de inmediato.
+  delete: {
+    title: "¿Eliminar tu cuenta?",
+    description:
+      "Se borran tu perfil, tus fotos, tus matches con sus chats y tu lugar en los grupos. No se puede deshacer. Escribe tu contraseña para confirmar.",
+    confirm: "Eliminar cuenta",
+  },
 };
 
 function formatDate(iso: string) {
@@ -53,8 +64,9 @@ function formatDate(iso: string) {
 }
 
 /**
- * Seguridad (Perfil → Seguridad, T-50): por ahora la verificación en dos pasos con una app de
- * autenticación (API de T-47). Las sesiones activas y el cambio de contraseña irán en su propio `MenuGroup`.
+ * Seguridad (Perfil → Seguridad): la verificación en dos pasos con una app de autenticación (T-50, API de
+ * T-47), las personas bloqueadas (T-22) y eliminar la cuenta (T-23). Las sesiones activas y el cambio de
+ * contraseña irán en su propio `MenuGroup`.
  */
 export default function SecurityScreen() {
   const theme = useTheme();
@@ -64,6 +76,17 @@ export default function SecurityScreen() {
   // La acción se conserva al cerrar para que el texto del diálogo no cambie mientras desaparece.
   const [action, setAction] = useState<PasswordAction>("enable");
   const [askingPassword, setAskingPassword] = useState(false);
+  // Cuántas personas bloqueó, para "Bloqueados · 1 persona"; sin dato, la fila no muestra número.
+  const [blockedCount, setBlockedCount] = useState<number | null>(null);
+
+  // Al volver de la lista de Bloqueados, el número se actualiza.
+  useFocusEffect(
+    useCallback(() => {
+      getBlockedUsers()
+        .then((res) => setBlockedCount(res.meta.total))
+        .catch(() => setBlockedCount(null));
+    }, []),
+  );
 
   function askPassword(next: PasswordAction) {
     setAction(next);
@@ -89,6 +112,15 @@ export default function SecurityScreen() {
   }, [load]);
 
   async function handlePassword(password: string) {
+    if (action === "delete") {
+      const { message } = await deleteAccount(password);
+      setAskingPassword(false);
+      // El backend ya cerró todas sus sesiones; aquí solo se limpia lo local.
+      await endSession();
+      router.replace("/auth/login");
+      showToast({ title: "Cuenta eliminada", message });
+      return;
+    }
     if (action === "enable") {
       const setup = await startTwoFactor(password);
       setView({ kind: "setup", setup });
@@ -107,7 +139,7 @@ export default function SecurityScreen() {
     load();
   }
 
-  function renderContent() {
+  function renderTwoFactor() {
     if (view.kind === "setup") {
       return (
         <TwoFactorSetup
@@ -189,7 +221,44 @@ export default function SecurityScreen() {
       <StackHeader title="Seguridad" fallback="/profile" />
 
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <View style={styles.inner}>{renderContent()}</View>
+        <View style={styles.inner}>
+          {renderTwoFactor()}
+
+          {/* Bloquear, reportar y eliminar la cuenta no dependen de la verificación en dos pasos. */}
+          {view.kind === "status" && (
+            <>
+              <MenuGroup
+                title="Privacidad"
+                footer="Las personas bloqueadas no pueden escribirte ni llamarte, y no te ven en Descubrir ni en Cerca."
+              >
+                <MenuRow
+                  icon={{ ios: "hand.raised", android: "block", web: "block" }}
+                  label="Bloqueados"
+                  value={
+                    blockedCount === null
+                      ? undefined
+                      : blockedCount === 0
+                        ? "Nadie"
+                        : `${blockedCount} ${blockedCount === 1 ? "persona" : "personas"}`
+                  }
+                  onPress={() => router.push("/profile/blocked")}
+                />
+              </MenuGroup>
+
+              <MenuGroup
+                title="Cuenta"
+                footer="Borra tu cuenta y todos tus datos de Kampus. No se puede deshacer."
+              >
+                <MenuRow
+                  icon={{ ios: "trash", android: "delete", web: "delete" }}
+                  label="Eliminar cuenta"
+                  destructive
+                  onPress={() => askPassword("delete")}
+                />
+              </MenuGroup>
+            </>
+          )}
+        </View>
       </ScrollView>
 
       <PasswordDialog
