@@ -78,6 +78,7 @@ export default function RootLayout() {
           <Stack.Screen name="profile/appearance" />
           <Stack.Screen name="profile/chat-style" />
           <Stack.Screen name="profile/security" />
+          <Stack.Screen name="profile/blocked" />
           <Stack.Screen name="profile/legal" />
           <Stack.Screen name="groups/[groupId]" />
           <Stack.Screen name="groups/form" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />

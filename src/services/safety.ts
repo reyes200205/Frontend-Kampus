@@ -2,6 +2,26 @@
 
 import { apiRequest } from "@/services/api";
 import type { ReportReason } from "@/types/admin";
+import type { Paginated } from "@/types/api";
+
+/** Persona bloqueada, en la lista de Perfil → Bloqueados. */
+export type BlockedUser = {
+  user_id: number;
+  name: string;
+  university: string | null;
+  photo_url: string | null;
+  blocked_at: string;
+};
+
+/** Personas que bloqueó el estudiante, de la más reciente a la más antigua (50 por página). */
+export function getBlockedUsers(page = 1) {
+  return apiRequest<Paginated<BlockedUser>>(`/blocks?page=${page}`);
+}
+
+/** Desbloquea: vuelven a verse en Descubrir y, si tenían match, regresa el chat. */
+export function unblockUser(userId: number) {
+  return apiRequest<null>(`/blocks/${userId}`, { method: "DELETE" });
+}
 
 /** Bloquea a la persona: desaparece de Descubrir, de los matches y del chat de los dos. No se le avisa. */
 export function blockUser(userId: number) {
