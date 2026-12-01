@@ -19,7 +19,7 @@ import { Spacing } from "@/constants/theme";
 import { usePaginated } from "@/hooks/use-paginated";
 import { useSession } from "@/hooks/use-session";
 import { useUniversities } from "@/hooks/use-universities";
-import { getAdminUser, getAdminUsers, reactivateAdminUser, suspendAdminUser } from "@/services/admin";
+import { deleteAdminUser, getAdminUser, getAdminUsers, reactivateAdminUser, suspendAdminUser } from "@/services/admin";
 import { ApiError } from "@/services/api";
 import type { AdminUser, AdminUserSort, AdminUserStatus } from "@/types/admin";
 import type { UserRole } from "@/types/auth";
@@ -62,6 +62,7 @@ export default function AdminUsersScreen() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [suspending, setSuspending] = useState<AdminUser | null>(null);
   const [reactivating, setReactivating] = useState<AdminUser | null>(null);
+  const [deleting, setDeleting] = useState<AdminUser | null>(null);
 
   const fetchPage = useCallback(
     (page: number) => getAdminUsers({ search, status, role, university_id: university, sort }, page),
@@ -104,6 +105,22 @@ export default function AdminUsersScreen() {
     setReactivating(null);
     showToast({ title: "Cuenta reactivada", message: `${updated.name} puede volver a iniciar sesión.` });
     void reload();
+  }
+
+  // Eliminar la cuenta con todos sus datos (T-44, API de T-23): no se deshace y queda en la bitácora.
+  async function remove(reason: string, reportId?: number) {
+    if (!deleting) return;
+    const { message } = await deleteAdminUser(deleting.id, { reason, ...(reportId ? { report_id: reportId } : {}) });
+    list.setItems((items) => items.filter((item) => item.id !== deleting.id));
+    setSelected(null);
+    setDeleting(null);
+    showToast({ title: "Cuenta eliminada", message: `${deleting.name}: ${message}` });
+    void reload();
+  }
+
+  /** El moderador necesita un reporte pendiente que justifique la medida (lo exige la API). */
+  function pendingReportFor(target: AdminUser | null) {
+    return user?.role === "moderator" ? target?.reports?.find((r) => r.status === "pending")?.id : undefined;
   }
 
   const columns: Column<AdminUser>[] = [
@@ -162,6 +179,9 @@ export default function AdminUsersScreen() {
         maxWidth={720}
         footer={
           selected ? <>
+            {/* Solo las cuentas de estudiante se eliminan aquí; el staff se da de baja en Staff. */}
+            {selected.role === "student" && !detailLoading &&
+              <Button title="Eliminar cuenta" size="small" variant="ghost" onPress={() => setDeleting(selected)} />}
             {selected.suspended
               ? <Button title="Reactivar cuenta" size="small" onPress={() => setReactivating(selected)} />
               : <Button title="Suspender cuenta" size="small" variant="secondary" onPress={() => setSuspending(selected)} />}
@@ -212,7 +232,7 @@ export default function AdminUsersScreen() {
         confirmTitle="Suspender"
         maxLength={MaxReasonLength}
         onConfirm={(reason) => {
-          const reportId = user?.role === "moderator" ? suspending?.reports?.find((r) => r.status === "pending")?.id : undefined;
+          const reportId = pendingReportFor(suspending);
           if (user?.role === "moderator" && !reportId) {
             showToast({ title: "Falta un reporte pendiente", message: "Abre el detalle y confirma que exista un reporte pendiente.", tone: "danger" });
             return Promise.reject(new Error("No hay reporte pendiente asociado."));
@@ -220,6 +240,24 @@ export default function AdminUsersScreen() {
           return suspend(reason, reportId);
         }}
         onClose={() => setSuspending(null)}
+      />
+      <ReasonDialog
+        visible={!!deleting}
+        title={`Eliminar la cuenta de ${deleting?.name ?? ""}`}
+        description="Se borran su perfil, fotos, matches con sus chats, bloqueos y membresías en grupos. No se puede deshacer."
+        label="Motivo de la eliminación"
+        placeholder="Describe por qué se elimina la cuenta."
+        confirmTitle="Eliminar cuenta"
+        maxLength={MaxReasonLength}
+        onConfirm={(reason) => {
+          const reportId = pendingReportFor(deleting);
+          if (user?.role === "moderator" && !reportId) {
+            showToast({ title: "Falta un reporte pendiente", message: "Un moderador solo puede eliminar una cuenta con un reporte pendiente.", tone: "danger" });
+            return Promise.reject(new Error("No hay reporte pendiente asociado."));
+          }
+          return remove(reason, reportId);
+        }}
+        onClose={() => setDeleting(null)}
       />
       <ReasonDialog
         visible={!!reactivating}

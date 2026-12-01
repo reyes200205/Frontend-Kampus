@@ -4,7 +4,7 @@
  */
 
 import { apiRequest } from "@/services/api";
-import type { ApiResource, Paginated } from "@/types/api";
+import type { ApiResource, MessageResponse, Paginated } from "@/types/api";
 import type {
   AdminGroup,
   AdminReport,
@@ -90,6 +90,14 @@ export function suspendAdminUser(userId: number, body: AdminUserModerationBody) 
     body,
   }).then((res) => res.data);
 }
+/**
+ * Elimina la cuenta de un estudiante con todos sus datos (T-23, RF-16). No se deshace. Pide motivo y, para
+ * un moderador, el reporte que la justifica; queda en la bitácora de moderación.
+ */
+export function deleteAdminUser(userId: number, body: AdminUserModerationBody) {
+  return apiRequest<MessageResponse>(`/admin/users/${userId}`, { method: "DELETE", body });
+}
+
 export function reactivateAdminUser(userId: number, reason: string) {
   return apiRequest<ApiResource<AdminUser>>(`/admin/users/${userId}/reactivate`, {
     method: "POST",
