@@ -29,7 +29,8 @@ export type MatchModalProps = {
   /** El match recién creado, o `null` para ocultar la pantalla. */
   match: Match | null;
   onClose: () => void;
-  onSeeMatches: () => void;
+  /** Abre la conversación del match para mandar el primer mensaje (RNF-04, H-05). */
+  onSendMessage: (match: Match) => void;
 };
 
 const AvatarSize = 116;
@@ -47,7 +48,7 @@ const ImpactMs = 420;
  * Likes disparados y después el título y los botones.
  * Con "Reducir movimiento" activo en el sistema, todo aparece sin animación.
  */
-export function MatchModal({ match, onClose, onSeeMatches }: MatchModalProps) {
+export function MatchModal({ match, onClose, onSendMessage }: MatchModalProps) {
   const theme = useTheme();
   const { user } = useSession();
   const { profile, loading } = useProfile();
@@ -209,9 +210,10 @@ export function MatchModal({ match, onClose, onSeeMatches }: MatchModalProps) {
 
             <Animated.View style={[styles.actions, actionsStyle]}>
               <Button
-                title={`Ver a ${theirFirstName} en mis matches`}
-                icon={{ ios: "bubble.left.and.bubble.right", android: "forum", web: "forum" }}
-                onPress={onSeeMatches}
+                title="Enviar mensaje"
+                accessibilityLabel={`Enviar mensaje a ${theirFirstName}`}
+                icon={{ ios: "paperplane.fill", android: "send", web: "send" }}
+                onPress={() => onSendMessage(match)}
               />
               <Button title="Seguir descubriendo" variant="ghost" onPress={onClose} />
             </Animated.View>

@@ -141,9 +141,10 @@ export default function DiscoverScreen() {
       <MatchModal
         match={discovery.match}
         onClose={discovery.dismissMatch}
-        onSeeMatches={() => {
+        onSendMessage={(match) => {
           discovery.dismissMatch();
-          router.navigate("/chats");
+          // Directo a la conversación para el primer mensaje (H-05), no a la lista de Chats.
+          router.push({ pathname: "/chat/[matchId]", params: { matchId: String(match.id) } });
         }}
       />
 
