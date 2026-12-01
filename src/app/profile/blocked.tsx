@@ -40,7 +40,7 @@ export default function BlockedScreen() {
 
   return (
     <SafeAreaView edges={["top", "left", "right", "bottom"]} style={[styles.flex, { backgroundColor: theme.background }]}>
-      <StackHeader title="Bloqueados" fallback="/profile/security" />
+      <StackHeader title="Personas bloqueadas" fallback="/profile/security" />
 
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.inner}>

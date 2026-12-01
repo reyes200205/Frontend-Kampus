@@ -153,9 +153,10 @@ export function NearbyMap({ fallbackCenter, cell, height }: NearbyMapProps) {
       <MatchModal
         match={nearby.match}
         onClose={nearby.dismissMatch}
-        onSeeMatches={() => {
+        onSendMessage={(match) => {
           nearby.dismissMatch();
-          router.navigate("/chats");
+          // Directo a la conversación para el primer mensaje (H-05), no a la lista de Chats.
+          router.push({ pathname: "/chat/[matchId]", params: { matchId: String(match.id) } });
         }}
       />
     </View>

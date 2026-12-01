@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/chat/:matchId", "destination": "/chat/[matchId]" },
+    { "source": "/match/:matchId", "destination": "/match/[matchId]" },
+    { "source": "/call/:matchId", "destination": "/call/[matchId]" },
+    { "source": "/groups/:groupId", "destination": "/groups/[groupId]" }
+  ]
+}

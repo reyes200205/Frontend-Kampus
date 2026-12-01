@@ -12,6 +12,7 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { IncomingCall } from '@/components/call/incoming-call';
+import { ScreenTitle } from '@/components/layout/screen-title';
 import { Toaster } from '@/components/ui/toast';
 import { ActiveTheme, ActiveThemeMode, Themes } from '@/constants/theme';
 // Registra el cierre de sesión cuando la API rechaza el token (401).
@@ -67,6 +68,8 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider value={navigationTheme}>
         <StatusBar style={ActiveThemeMode === 'dark' ? 'light' : 'dark'} />
+        {/* Título de la pestaña del navegador en cada pantalla (H-06). */}
+        <ScreenTitle />
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" />
           {/* Panel de gestión del staff (T-44). */}

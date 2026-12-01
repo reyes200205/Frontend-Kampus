@@ -9,7 +9,8 @@ import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { TextField } from "@/components/ui/text-field";
-import { capitalizeWords, isValidEmail, MinPasswordLength } from "@/constants/auth";
+import { capitalizeWords, EmailPlaceholder, isValidEmail, passwordProblem } from "@/constants/auth";
+import { PasswordRules } from "@/components/auth/password-rules";
 import { Spacing } from "@/constants/theme";
 import { ApiError } from "@/services/api";
 import { register } from "@/services/auth";
@@ -34,8 +35,9 @@ export default function RegisterScreen() {
     if (!firstName.trim()) next.firstName = "Ingresa tu nombre";
     if (!lastName.trim()) next.lastName = "Ingresa tu apellido";
     if (!isValidEmail(email)) next.email = "Ingresa un correo válido";
-    if (password.length < MinPasswordLength)
-      next.password = `Usa mínimo ${MinPasswordLength} caracteres`;
+    // Las mismas reglas que la API (H-01): así no falla el registro sin avisar.
+    const problem = passwordProblem(password);
+    if (problem) next.password = problem;
     if (!acceptedPrivacy || !acceptedGuidelines)
       next.terms = "Acepta el aviso de privacidad y las normas de comunidad para continuar.";
     return next;
@@ -131,10 +133,10 @@ export default function RegisterScreen() {
         <TextField
           label="Correo institucional"
           icon={{ ios: "envelope", android: "mail", web: "mail" }}
-          placeholder="matricula@utt.edu.mx"
+          placeholder={EmailPlaceholder}
           value={email}
           onChangeText={setEmail}
-          hint="Dominios aceptados: UTT, UAdeC y Tec Laguna."
+          hint="Usa el correo de tu universidad: @uttcampus.edu.mx (UTT), @uadec.edu.mx (UAdeC) o @correo.itlalaguna.edu.mx (Tec Laguna)."
           error={errors.email}
           keyboardType="email-address"
           autoCapitalize="none"
@@ -144,7 +146,7 @@ export default function RegisterScreen() {
         <TextField
           label="Contraseña"
           icon={{ ios: "lock", android: "lock", web: "lock" }}
-          placeholder={`Mínimo ${MinPasswordLength} caracteres`}
+          placeholder="Crea una contraseña"
           value={password}
           onChangeText={setPassword}
           error={errors.password}
@@ -152,6 +154,7 @@ export default function RegisterScreen() {
           autoComplete="new-password"
           textContentType="newPassword"
         />
+        <PasswordRules password={password} showErrors={!!errors.password} />
 
         <View style={styles.checks}>
           <Checkbox

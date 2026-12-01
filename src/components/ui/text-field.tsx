@@ -83,7 +83,9 @@ export function TextField({
         {password && (
           <Pressable
             onPress={() => setHidden(!hidden)}
-            hitSlop={(MinTouchSize - 18) / 2}
+            // En web `hitSlop` no agranda el área: el botón mide 44 × 44 de verdad (WCAG 2.5.8, H-08) y los
+            // márgenes negativos evitan que el campo crezca.
+            style={styles.eye}
             accessibilityRole="button"
             accessibilityLabel={hidden ? "Mostrar contraseña" : "Ocultar contraseña"}
           >
@@ -108,7 +110,17 @@ export function TextField({
   );
 }
 
+const EyeSlack = (MinTouchSize - 18) / 2;
+
 const styles = StyleSheet.create({
+  eye: {
+    width: MinTouchSize,
+    height: MinTouchSize,
+    alignItems: "center",
+    justifyContent: "center",
+    marginVertical: -EyeSlack,
+    marginRight: -EyeSlack,
+  },
   container: {
     gap: Spacing.two,
   },
