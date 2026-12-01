@@ -40,8 +40,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Kampus usa tus fotos para que las agregues a tu perfil.",
-          "cameraPermission": false,
+          "photosPermission": "Kampus usa tus fotos para que las agregues a tu perfil o las envíes en un chat.",
+          "cameraPermission": "Kampus usa tu cámara para que tomes una foto y la envíes en un chat.",
           "microphonePermission": false
         }
       ],
