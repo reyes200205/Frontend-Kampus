@@ -13,7 +13,7 @@ import { capitalizeWords, EmailPlaceholder, isValidEmail, passwordProblem } from
 import { PasswordRules } from "@/components/auth/password-rules";
 import { Spacing } from "@/constants/theme";
 import { ApiError } from "@/services/api";
-import { register } from "@/services/auth";
+import { register, resendVerificationEmail } from "@/services/auth";
 
 type FormErrors = Partial<
   Record<"firstName" | "lastName" | "email" | "password" | "terms" | "form", string>
@@ -29,6 +29,7 @@ export default function RegisterScreen() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [emailSent, setEmailSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [resendNote, setResendNote] = useState<string | undefined>();
 
   function validate() {
     const next: FormErrors = {};
@@ -84,8 +85,21 @@ export default function RegisterScreen() {
     }
   }
 
-  function handleResend() {
-    // TODO: reenviar el correo de verificación desde el backend
+  async function handleResend() {
+    setResendNote(undefined);
+    try {
+      // Si se pide otro antes de 60 segundos, la API no manda un correo nuevo: el anterior sigue sirviendo.
+      await resendVerificationEmail(email.trim());
+      setResendNote("Listo. Si no lo ves en unos minutos, revisa la carpeta de spam.");
+    } catch (e) {
+      setResendNote(
+        e instanceof ApiError && e.status === 429
+          ? "Pediste demasiados correos. Espera un minuto e intenta de nuevo."
+          : e instanceof ApiError
+            ? e.message
+            : "Ocurrió un error inesperado.",
+      );
+    }
   }
 
   if (emailSent) {
@@ -97,6 +111,11 @@ export default function RegisterScreen() {
         />
         <View style={styles.form}>
           <CheckEmailCard email={email.trim()} onResend={handleResend} />
+          {resendNote && (
+            <ThemedText type="small" themeColor="textSecondary" accessibilityRole="alert" style={styles.formError}>
+              {resendNote}
+            </ThemedText>
+          )}
         </View>
         <AuthFooter
           question="¿Ya verificaste tu cuenta?"
