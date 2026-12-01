@@ -2,7 +2,7 @@
 
 import { apiRequest } from "@/services/api";
 import type { ApiResource, Paginated } from "@/types/api";
-import type { ChatImageFile, MarkReadResult, Message } from "@/types/chat";
+import type { ChatImageFile, Coordinates, MarkReadResult, Message } from "@/types/chat";
 
 /** Historial del más reciente al más antiguo. La API acepta hasta 100 por página. */
 export function getMessages(matchId: number, page = 1, perPage = 30) {
@@ -27,6 +27,19 @@ export function sendMessage(matchId: number, body: string, image?: ChatImageFile
     method: "POST",
     body: payload,
   }).then((res) => res.data);
+}
+
+/** Comparte una ubicación (T-32). La app la manda solo después de que el estudiante la confirma. */
+export function sendLocation(matchId: number, location: Coordinates) {
+  return apiRequest<ApiResource<Message>>(`/matches/${matchId}/messages`, {
+    method: "POST",
+    body: { latitude: location.latitude, longitude: location.longitude },
+  }).then((res) => res.data);
+}
+
+/** Elimina para los dos una ubicación que mandó el estudiante (T-32); solo se pueden borrar ubicaciones. */
+export function deleteMessage(matchId: number, messageId: number) {
+  return apiRequest<null>(`/matches/${matchId}/messages/${messageId}`, { method: "DELETE" });
 }
 
 /** Marca como leídos los mensajes que mandó la otra persona. */

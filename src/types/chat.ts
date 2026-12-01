@@ -1,7 +1,13 @@
 /** Mensajes del chat entre matches (T-14 y T-15 en el backend, T-16 en el frontend, RF-08). */
 
-/** `text` es solo texto; `image` es una foto con un texto opcional en `body` (T-15). */
-export type MessageType = "text" | "image";
+/**
+ * `text` es solo texto; `image` es una foto con un texto opcional en `body` (T-15); `location` es una
+ * ubicación compartida, sin texto (T-32).
+ */
+export type MessageType = "text" | "image" | "location";
+
+/** Punto en el mapa. */
+export type Coordinates = { latitude: number; longitude: number };
 
 /** Mensaje tal como lo manda la API (`MessageResource`) y el evento `message.sent` de Reverb. */
 export type Message = {
@@ -12,6 +18,8 @@ export type Message = {
   body: string | null;
   /** Solo en los de tipo `image`: URL firmada que vence a los 15 minutos. */
   image_url?: string | null;
+  /** Solo en los de tipo `location`: el punto que compartió quien lo mandó. */
+  location?: Coordinates | null;
   /** Cuándo lo leyó la otra persona; `null` si todavía no. */
   read_at: string | null;
   created_at: string | null;

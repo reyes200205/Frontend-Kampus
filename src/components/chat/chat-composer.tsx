@@ -20,11 +20,16 @@ const ThumbSize = 72;
 
 export type ChatComposerProps = {
   onSend: (body: string, image?: LocalChatImage) => void;
+  /** Abre la confirmación para compartir la ubicación actual (T-32). */
+  onShareLocation?: () => void;
   disabled?: boolean;
 };
 
-/** Campo para escribir, botón para adjuntar una imagen y botón de enviar, abajo de la conversación. */
-export function ChatComposer({ onSend, disabled }: ChatComposerProps) {
+/**
+ * Campo para escribir, botones para adjuntar una imagen o compartir la ubicación y botón de enviar, abajo
+ * de la conversación.
+ */
+export function ChatComposer({ onSend, onShareLocation, disabled }: ChatComposerProps) {
   const theme = useTheme();
   const [text, setText] = useState("");
   const [image, setImage] = useState<LocalChatImage>();
@@ -122,6 +127,23 @@ export function ChatComposer({ onSend, disabled }: ChatComposerProps) {
             tintColor={disabled ? theme.placeholder : theme.textSecondary}
           />
         </Pressable>
+        {onShareLocation && (
+          <Pressable
+            onPress={onShareLocation}
+            // Una imagen elegida se manda con su texto; la ubicación va sola.
+            disabled={disabled || !!image}
+            accessibilityRole="button"
+            accessibilityLabel="Compartir ubicación"
+            accessibilityState={{ disabled: !!disabled || !!image }}
+            style={({ pressed }) => [styles.attach, pressed && styles.pressed]}
+          >
+            <SymbolView
+              name={{ ios: "mappin.and.ellipse", android: "location_on", web: "location_on" }}
+              size={22}
+              tintColor={disabled || image ? theme.placeholder : theme.textSecondary}
+            />
+          </Pressable>
+        )}
         <TextInput
           value={text}
           onChangeText={setText}

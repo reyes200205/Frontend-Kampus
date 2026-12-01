@@ -139,8 +139,23 @@ function listen<T>(name: string, event: string, handler: (payload: T) => void) {
  * Mensajes nuevos de un match en el canal `chat.{matchId}`. Solo los dos del match pueden
  * suscribirse (el backend lo revisa).
  */
-export function listenToChat(matchId: number, onMessage: (message: Message) => void) {
-  return listen<{ message: Message }>(`chat.${matchId}`, ".message.sent", (event) => onMessage(event.message));
+export function listenToChat(
+  matchId: number,
+  onMessage: (message: Message) => void,
+  /** La otra persona eliminó una ubicación que había compartido (T-32). */
+  onDeleted?: (messageId: number) => void,
+) {
+  const stopSent = listen<{ message: Message }>(`chat.${matchId}`, ".message.sent", (event) =>
+    onMessage(event.message),
+  );
+  if (!onDeleted) return stopSent;
+  const stopDeleted = listen<{ message: { id: number } }>(`chat.${matchId}`, ".message.deleted", (event) =>
+    onDeleted(event.message.id),
+  );
+  return () => {
+    stopSent();
+    stopDeleted();
+  };
 }
 
 type MatchCreatedPayload = {

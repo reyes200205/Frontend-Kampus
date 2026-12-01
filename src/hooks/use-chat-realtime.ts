@@ -7,7 +7,7 @@
 
 import { useEffect, useRef } from "react";
 
-import { loadPreviews, receiveChatMessage } from "@/hooks/use-chat";
+import { loadPreviews, receiveChatMessage, removeChatMessage } from "@/hooks/use-chat";
 import { addMatch, loadMatches, useMatches } from "@/hooks/use-matches";
 import { isRealtimeEnabled, listenToChat, listenToNewMatches } from "@/services/realtime";
 
@@ -35,10 +35,15 @@ export function useChatRealtime(myId: number | null) {
       if (current.has(id)) continue;
       current.set(
         id,
-        listenToChat(id, (message) => {
-          // Los propios ya llegan con la respuesta de la API.
-          if (message.sender_id !== myId) receiveChatMessage(message);
-        }),
+        listenToChat(
+          id,
+          (message) => {
+            // Los propios ya llegan con la respuesta de la API.
+            if (message.sender_id !== myId) receiveChatMessage(message);
+          },
+          // Una ubicación eliminada (T-32): se quita también de la vista previa de Chats.
+          (messageId) => removeChatMessage(id, messageId),
+        ),
       );
     }
     for (const [id, stop] of current) {
