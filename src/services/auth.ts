@@ -48,6 +48,17 @@ export function verifyEmail(params: VerifyEmailParams) {
 }
 
 /**
+ * Pide otra vez el correo de verificación del registro (DEF-48). La API responde lo mismo exista o no
+ * la cuenta, y no manda más de un correo por minuto al mismo correo.
+ */
+export function resendVerificationEmail(email: string) {
+  return apiRequest<MessageResponse>("/email/verification-notification", {
+    method: "POST",
+    body: { email },
+  });
+}
+
+/**
  * Pide el enlace para restablecer la contraseña. La API responde lo mismo exista o no el correo,
  * para no revelar qué cuentas están registradas (T-45).
  */
