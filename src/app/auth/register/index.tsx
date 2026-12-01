@@ -43,6 +43,15 @@ export default function RegisterScreen() {
     return next;
   }
 
+  // DEF-49: el error de un campo se borra en cuanto el usuario lo corrige, no hasta volver a enviar.
+  function clearError(field: keyof FormErrors) {
+    setErrors((prev) => {
+      if (!prev[field]) return prev;
+      const { [field]: _removed, ...rest } = prev;
+      return rest;
+    });
+  }
+
   async function handleRegister() {
     const next = validate();
     setErrors(next);
@@ -112,7 +121,10 @@ export default function RegisterScreen() {
           icon={{ ios: "person", android: "person", web: "person" }}
           placeholder="Nombre"
           value={firstName}
-          onChangeText={(value) => setFirstName(capitalizeWords(value))}
+          onChangeText={(value) => {
+            setFirstName(capitalizeWords(value));
+            clearError("firstName");
+          }}
           error={errors.firstName}
           autoCapitalize="words"
           autoComplete="given-name"
@@ -123,7 +135,10 @@ export default function RegisterScreen() {
           icon={{ ios: "person", android: "person", web: "person" }}
           placeholder="Apellido"
           value={lastName}
-          onChangeText={(value) => setLastName(capitalizeWords(value))}
+          onChangeText={(value) => {
+            setLastName(capitalizeWords(value));
+            clearError("lastName");
+          }}
           error={errors.lastName}
           autoCapitalize="words"
           autoComplete="family-name"
@@ -135,7 +150,10 @@ export default function RegisterScreen() {
           icon={{ ios: "envelope", android: "mail", web: "mail" }}
           placeholder={EmailPlaceholder}
           value={email}
-          onChangeText={setEmail}
+          onChangeText={(value) => {
+            setEmail(value);
+            clearError("email");
+          }}
           hint="Usa el correo de tu universidad: @uttcampus.edu.mx (UTT), @uadec.edu.mx (UAdeC) o @correo.itlalaguna.edu.mx (Tec Laguna)."
           error={errors.email}
           keyboardType="email-address"
@@ -148,7 +166,10 @@ export default function RegisterScreen() {
           icon={{ ios: "lock", android: "lock", web: "lock" }}
           placeholder="Crea una contraseña"
           value={password}
-          onChangeText={setPassword}
+          onChangeText={(value) => {
+            setPassword(value);
+            clearError("password");
+          }}
           error={errors.password}
           password
           autoComplete="new-password"
@@ -161,13 +182,19 @@ export default function RegisterScreen() {
             label="Acepto el"
             link={{ text: "Aviso de privacidad", href: "/legal/privacy" }}
             value={acceptedPrivacy}
-            onValueChange={setAcceptedPrivacy}
+            onValueChange={(value) => {
+              setAcceptedPrivacy(value);
+              clearError("terms");
+            }}
           />
           <Checkbox
             label="Acepto las"
             link={{ text: "Normas de comunidad", href: "/legal/guidelines" }}
             value={acceptedGuidelines}
-            onValueChange={setAcceptedGuidelines}
+            onValueChange={(value) => {
+              setAcceptedGuidelines(value);
+              clearError("terms");
+            }}
           />
           {errors.terms && (
             <ThemedText type="caption" themeColor="danger">
