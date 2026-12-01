@@ -20,6 +20,7 @@ import { getBlockedUsers } from "@/services/safety";
 import {
   disableTwoFactor,
   getTwoFactorStatus,
+  getSessions,
   regenerateRecoveryCodes,
   startTwoFactor,
 } from "@/services/security";
@@ -59,14 +60,9 @@ const PasswordCopy: Record<PasswordAction, { title: string; description: string;
   },
 };
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
-}
-
 /**
  * Seguridad (Perfil → Seguridad): la verificación en dos pasos con una app de autenticación (T-50, API de
- * T-47), las personas bloqueadas (T-22) y eliminar la cuenta (T-23). Las sesiones activas y el cambio de
- * contraseña irán en su propio `MenuGroup`.
+ * T-47), las personas bloqueadas (T-22), las sesiones activas (T-46) y eliminar la cuenta (T-23).
  */
 export default function SecurityScreen() {
   const theme = useTheme();
@@ -78,13 +74,18 @@ export default function SecurityScreen() {
   const [askingPassword, setAskingPassword] = useState(false);
   // Cuántas personas bloqueó, para "Bloqueados · 1 persona"; sin dato, la fila no muestra número.
   const [blockedCount, setBlockedCount] = useState<number | null>(null);
+  // En cuántos dispositivos está abierta la cuenta, para "Sesiones activas · 2 dispositivos".
+  const [sessionCount, setSessionCount] = useState<number | null>(null);
 
-  // Al volver de la lista de Bloqueados, el número se actualiza.
+  // Al volver de Bloqueados o de Sesiones activas, los números se actualizan.
   useFocusEffect(
     useCallback(() => {
       getBlockedUsers()
         .then((res) => setBlockedCount(res.meta.total))
         .catch(() => setBlockedCount(null));
+      getSessions()
+        .then((sessions) => setSessionCount(sessions.length))
+        .catch(() => setSessionCount(null));
     }, []),
   );
 
@@ -176,14 +177,7 @@ export default function SecurityScreen() {
     }
 
     return status.enabled ? (
-      <MenuGroup
-        title="Verificación en dos pasos"
-        footer={
-          status.confirmed_at
-            ? `Activa desde el ${formatDate(status.confirmed_at)}. Al iniciar sesión te pedimos el código de tu app.`
-            : "Al iniciar sesión te pedimos el código de tu app."
-        }
-      >
+      <MenuGroup title="Verificación en dos pasos">
         <MenuRow
           icon={{ ios: "key", android: "key", web: "key" }}
           label="Códigos de respaldo"
@@ -202,10 +196,7 @@ export default function SecurityScreen() {
         />
       </MenuGroup>
     ) : (
-      <MenuGroup
-        title="Verificación en dos pasos"
-        footer="Además de tu contraseña, al iniciar sesión te pediremos un código de una app de autenticación en tu celular."
-      >
+      <MenuGroup title="Verificación en dos pasos">
         <MenuRow
           icon={{ ios: "lock.shield", android: "shield", web: "shield" }}
           label="Activar verificación en dos pasos"
@@ -227,10 +218,7 @@ export default function SecurityScreen() {
           {/* Bloquear, reportar y eliminar la cuenta no dependen de la verificación en dos pasos. */}
           {view.kind === "status" && (
             <>
-              <MenuGroup
-                title="Privacidad"
-                footer="Las personas bloqueadas no pueden escribirte ni llamarte, y no te ven en Descubrir ni en Cerca."
-              >
+              <MenuGroup title="Privacidad">
                 <MenuRow
                   icon={{ ios: "hand.raised", android: "block", web: "block" }}
                   label="Bloqueados"
@@ -245,10 +233,17 @@ export default function SecurityScreen() {
                 />
               </MenuGroup>
 
-              <MenuGroup
-                title="Cuenta"
-                footer="Borra tu cuenta y todos tus datos de Kampus. No se puede deshacer."
-              >
+              <MenuGroup title="Cuenta">
+                <MenuRow
+                  icon={{ ios: "laptopcomputer.and.iphone", android: "devices", web: "devices" }}
+                  label="Sesiones activas"
+                  value={
+                    sessionCount === null
+                      ? undefined
+                      : `${sessionCount} ${sessionCount === 1 ? "dispositivo" : "dispositivos"}`
+                  }
+                  onPress={() => router.push("/profile/sessions")}
+                />
                 <MenuRow
                   icon={{ ios: "trash", android: "delete", web: "delete" }}
                   label="Eliminar cuenta"

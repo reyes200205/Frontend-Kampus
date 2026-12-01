@@ -5,7 +5,7 @@
 
 import { apiRequest } from "@/services/api";
 import type { ApiResource } from "@/types/api";
-import type { RecoveryCodes, TwoFactorSetup, TwoFactorStatus } from "@/types/security";
+import type { RecoveryCodes, Session, TwoFactorSetup, TwoFactorStatus } from "@/types/security";
 
 export function getTwoFactorStatus() {
   return apiRequest<ApiResource<TwoFactorStatus>>("/two-factor").then((res) => res.data);
@@ -37,4 +37,19 @@ export function regenerateRecoveryCodes(password: string) {
     method: "POST",
     body: { password },
   }).then((res) => res.data.recovery_codes);
+}
+
+/** Sesiones activas (T-46): la de este dispositivo primero y luego por último uso. */
+export function getSessions() {
+  return apiRequest<{ data: Session[] }>("/sessions").then((res) => res.data);
+}
+
+/** Cierra la sesión de otro dispositivo; ese dispositivo vuelve al inicio de sesión en su siguiente petición. */
+export function closeSession(id: number) {
+  return apiRequest<null>(`/sessions/${id}`, { method: "DELETE" });
+}
+
+/** Cierra todas las sesiones menos la de este dispositivo. */
+export function closeOtherSessions() {
+  return apiRequest<{ closed: number }>("/sessions", { method: "DELETE" });
 }
