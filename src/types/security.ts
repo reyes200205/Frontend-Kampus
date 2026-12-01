@@ -19,3 +19,17 @@ export type TwoFactorSetup = {
 export type RecoveryCodes = {
   recovery_codes: string[];
 };
+
+/** Una sesión activa (T-46): un token de Sanctum en un dispositivo. Nunca trae el token. */
+export type Session = {
+  id: number;
+  /** `device_name` que mandó la app al iniciar sesión (`web`, `ios`, `android`). */
+  name: string;
+  /** Nombre legible a partir del navegador, p. ej. "Chrome en Windows" o "App de Kampus en Android". */
+  device: string;
+  /** La de este dispositivo. */
+  current: boolean;
+  created_at: string | null;
+  last_used_at: string | null;
+  expires_at: string | null;
+};
