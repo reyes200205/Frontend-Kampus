@@ -12,6 +12,9 @@ export type User = {
   university_id: number | null;
   /** `false` mientras el estudiante no termina su perfil por pasos (T-49). El staff siempre trae `true`. */
   profile_completed: boolean;
+  /** Cuándo aceptó el aviso de privacidad y las normas de comunidad (T-23, RF-04); `null` si aún no. */
+  privacy_accepted_at: string | null;
+  rules_accepted_at: string | null;
 };
 
 export type RegisterRequest = {
@@ -19,6 +22,9 @@ export type RegisterRequest = {
   email: string;
   password: string;
   password_confirmation: string;
+  /** El formulario no deja registrarse sin aceptarlos; el backend guarda cuándo (T-23). */
+  accept_privacy: true;
+  accept_rules: true;
 };
 
 export type RegisterResponse = { message: string; user: User };

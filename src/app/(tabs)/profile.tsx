@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -23,7 +23,6 @@ import { endSession } from "@/hooks/end-session";
 import { loadLocation, useLocation } from "@/hooks/use-location";
 import { loadProfile, useProfile } from "@/hooks/use-profile";
 import { useTheme } from "@/hooks/use-theme";
-import { getBlockedUsers } from "@/services/safety";
 
 /**
  * Perfil del estudiante (T-08, RF-03): portada con las fotos y, encima, la hoja con nombre, datos,
@@ -36,16 +35,10 @@ export default function ProfileScreen() {
   const { location } = useLocation();
 
   // Se pide al entrar a la pestaña: así también se renuevan las URL firmadas de las fotos.
-  // Cuántas personas bloqueó, para "Bloqueados · 3 personas" (T-22); sin dato, la fila no muestra número.
-  const [blockedCount, setBlockedCount] = useState<number | null>(null);
-
   useFocusEffect(
     useCallback(() => {
       loadProfile();
       void loadLocation();
-      getBlockedUsers()
-        .then((res) => setBlockedCount(res.meta.total))
-        .catch(() => setBlockedCount(null));
     }, []),
   );
 
@@ -185,18 +178,6 @@ export default function ProfileScreen() {
                 onPress={() => router.push("/profile/security")}
               />
               <MenuRow
-                icon={{ ios: "hand.raised", android: "block", web: "block" }}
-                label="Bloqueados"
-                value={
-                  blockedCount === null
-                    ? undefined
-                    : blockedCount === 0
-                      ? "Nadie"
-                      : `${blockedCount} ${blockedCount === 1 ? "persona" : "personas"}`
-                }
-                onPress={() => router.push("/profile/blocked")}
-              />
-              <MenuRow
                 icon={{ ios: "doc.text", android: "description", web: "description" }}
                 label="Privacidad y normas"
                 onPress={() => router.push("/profile/legal")}
@@ -214,6 +195,7 @@ export default function ProfileScreen() {
           </View>
         </View>
       </ScrollView>
+
     </SafeAreaView>
   );
 }

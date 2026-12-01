@@ -18,7 +18,7 @@ import { ApiError } from "@/services/api";
 import { getBlockedUsers, unblockUser, type BlockedUser } from "@/services/safety";
 
 /**
- * Perfil → Bloqueados (T-22, RF-13), como en WhatsApp: a quién bloqueó el estudiante y, al tocar a alguien,
+ * Perfil → Seguridad → Bloqueados (T-22, RF-13), como en WhatsApp: a quién bloqueó el estudiante y, al tocar a alguien,
  * desbloquearlo. Se bloquea desde la info del match (tocando el nombre en el chat).
  */
 export default function BlockedScreen() {
@@ -40,7 +40,7 @@ export default function BlockedScreen() {
 
   return (
     <SafeAreaView edges={["top", "left", "right", "bottom"]} style={[styles.flex, { backgroundColor: theme.background }]}>
-      <StackHeader title="Bloqueados" fallback="/profile" />
+      <StackHeader title="Bloqueados" fallback="/profile/security" />
 
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.inner}>

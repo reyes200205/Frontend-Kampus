@@ -87,6 +87,8 @@ export default function RootLayout() {
           <Stack.Screen name="match/[matchId]" />
           <Stack.Screen name="call/[matchId]" options={{ gestureEnabled: false, animation: 'fade' }} />
           <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
+          {/* Aceptar el aviso y las normas (T-23): no se puede volver atrás sin aceptarlos. */}
+          <Stack.Screen name="legal/accept" options={{ gestureEnabled: false }} />
           <Stack.Screen name="legal/privacy" options={{ presentation: 'modal' }} />
           <Stack.Screen name="legal/guidelines" options={{ presentation: 'modal' }} />
         </Stack>

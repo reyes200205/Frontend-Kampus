@@ -55,6 +55,9 @@ export default function RegisterScreen() {
         password,
         // El formulario no pide confirmar la contraseña; Laravel exige el campo por la regla `confirmed`.
         password_confirmation: password,
+        // Las dos casillas ya se validaron arriba; el backend guarda cuándo se aceptaron (T-23).
+        accept_privacy: true,
+        accept_rules: true,
       });
       setEmailSent(true);
     } catch (e) {
