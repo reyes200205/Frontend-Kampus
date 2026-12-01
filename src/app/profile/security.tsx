@@ -218,10 +218,11 @@ export default function SecurityScreen() {
           {/* Bloquear, reportar y eliminar la cuenta no dependen de la verificación en dos pasos. */}
           {view.kind === "status" && (
             <>
-              <MenuGroup title="Privacidad">
+              {/* "Bloqueos" y no "Privacidad", para no confundirse con Privacidad y normas (H-07). */}
+              <MenuGroup title="Bloqueos">
                 <MenuRow
                   icon={{ ios: "hand.raised", android: "block", web: "block" }}
-                  label="Bloqueados"
+                  label="Personas bloqueadas"
                   value={
                     blockedCount === null
                       ? undefined

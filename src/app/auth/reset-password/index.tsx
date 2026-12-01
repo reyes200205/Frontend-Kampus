@@ -10,7 +10,8 @@ import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { TextField } from "@/components/ui/text-field";
-import { MinPasswordLength } from "@/constants/auth";
+import { PasswordRules } from "@/components/auth/password-rules";
+import { passwordProblem } from "@/constants/auth";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { ApiError } from "@/services/api";
@@ -18,14 +19,6 @@ import { resetPassword } from "@/services/auth";
 
 type ResetParams = { token?: string; email?: string };
 type Errors = Partial<Record<"password" | "confirmation" | "link" | "form", string>>;
-
-/** La misma política que el registro y `Password::defaults()` del backend. */
-function passwordProblem(password: string) {
-  if (password.length < MinPasswordLength) return `Usa mínimo ${MinPasswordLength} caracteres.`;
-  if (!/[a-z]/.test(password) || !/[A-Z]/.test(password)) return "Combina mayúsculas y minúsculas.";
-  if (!/\d/.test(password)) return "Incluye al menos un número.";
-  return undefined;
-}
 
 /**
  * Pantalla que abre el enlace del correo de recuperación (T-45): `auth/reset-password?token=…&email=…`.
@@ -119,7 +112,7 @@ export default function ResetPasswordScreen() {
         <TextField
           label="Contraseña nueva"
           icon={{ ios: "lock", android: "lock", web: "lock" }}
-          placeholder={`Mínimo ${MinPasswordLength} caracteres`}
+          placeholder="Crea una contraseña"
           value={password}
           onChangeText={setPassword}
           error={errors.password}
@@ -127,6 +120,7 @@ export default function ResetPasswordScreen() {
           autoComplete="new-password"
           textContentType="newPassword"
         />
+        <PasswordRules password={password} showErrors={!!errors.password} />
         <TextField
           label="Confirma la contraseña"
           icon={{ ios: "lock", android: "lock", web: "lock" }}

@@ -9,6 +9,7 @@ import { TwoFactorStep } from "@/components/auth/two-factor-step";
 import { ThemedText } from "@/components/themed-text";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
+import { EmailPlaceholder } from "@/constants/auth";
 import { Spacing } from "@/constants/theme";
 import { signIn, useSession } from "@/hooks/use-session";
 import { ApiError } from "@/services/api";
@@ -84,7 +85,7 @@ export default function LoginScreen() {
         <TextField
           label="Correo institucional"
           icon={{ ios: "envelope", android: "mail", web: "mail" }}
-          placeholder="matricula@utt.edu.mx"
+          placeholder={EmailPlaceholder}
           value={email}
           onChangeText={setEmail}
           keyboardType="email-address"

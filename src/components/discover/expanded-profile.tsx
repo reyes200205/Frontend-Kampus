@@ -7,9 +7,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ActionButton, LikeIcon } from "@/components/discover/action-button";
 import { PhotoBars } from "@/components/discover/photo-bars";
+import { ReportDialog } from "@/components/safety/report-dialog";
 import { sortedPhotos } from "@/components/discover/swipe-card";
 import { ThemedText } from "@/components/themed-text";
 import { Chip } from "@/components/ui/chip";
+import { showToast } from "@/components/ui/toast";
 import { FontFamily, MaxFormWidth, MinTouchSize, Radius, Spacing } from "@/constants/theme";
 import { loadProfile, useProfile } from "@/hooks/use-profile";
 import { useTheme } from "@/hooks/use-theme";
@@ -27,7 +29,8 @@ export type ExpandedProfileProps = {
 
 /**
  * Perfil expandido en Descubrir (T-31, RF-21): galería con todas las fotos (la tarjeta solo muestra la principal), datos institucionales, "Sobre mí" e
- * intereses (los que tienen en común, resaltados). "Pasar" y "Me interesa" quedan siempre a la vista.
+ * intereses (los que tienen en común, resaltados). "Pasar" y "Me interesa" quedan siempre a la vista. Desde
+ * aquí también se reporta un perfil falso o inapropiado sin tener que hacer match (H-04).
  */
 export function ExpandedProfile({ card, onClose, onDecide }: ExpandedProfileProps) {
   const theme = useTheme();
@@ -53,6 +56,8 @@ function Content({ card, onClose, onDecide }: Omit<ExpandedProfileProps, "card">
   const { profile } = useProfile();
   const photos = sortedPhotos(card);
   const [index, setIndex] = useState(0);
+  const [reporting, setReporting] = useState(false);
+  const firstName = card.name.split(" ")[0];
 
   const contentWidth = Math.min(width, MaxFormWidth + Spacing.six * 2);
   const galleryHeight = Math.min(MaxGalleryHeight, contentWidth * 1.25, height * 0.62);
@@ -215,9 +220,44 @@ function Content({ card, onClose, onDecide }: Omit<ExpandedProfileProps, "card">
                 )}
               </Section>
             )}
+
+            <Pressable
+              onPress={() => setReporting(true)}
+              accessibilityRole="button"
+              accessibilityLabel={`Reportar a ${firstName}`}
+              style={({ pressed }) => [styles.report, pressed && styles.pressed]}
+            >
+              <SymbolView
+                name={{ ios: "exclamationmark.bubble", android: "report", web: "report" }}
+                size={18}
+                tintColor={theme.danger}
+              />
+              <ThemedText type="small" themeColor="danger">
+                Reportar a {firstName}
+              </ThemedText>
+            </Pressable>
           </View>
         </View>
       </ScrollView>
+
+      <ReportDialog
+        visible={reporting}
+        user={{ id: card.id, name: card.name }}
+        onClose={() => setReporting(false)}
+        onReported={({ blocked }) => {
+          setReporting(false);
+          // Bloqueado: deja de aparecer, así que sale de la pila como un "Pasar". Si no, solo se cierra.
+          if (blocked) onDecide(false);
+          else onClose();
+          showToast({
+            title: "Reporte enviado",
+            message: blocked
+              ? `También bloqueaste a ${firstName}. El equipo de moderación lo revisará.`
+              : "El equipo de moderación lo revisará.",
+            tone: "success",
+          });
+        }}
+      />
 
       {/* Las acciones quedan siempre a la vista, aunque se haga scroll (RF-21). */}
       <View style={[styles.actions, { borderTopColor: theme.border, backgroundColor: theme.background }]}>
@@ -319,6 +359,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
+  },
+  report: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: Spacing.two,
+    minHeight: MinTouchSize,
   },
   pressed: {
     opacity: 0.7,
