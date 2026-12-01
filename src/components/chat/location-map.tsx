@@ -1,88 +1,42 @@
-import { Image } from "expo-image";
-import { SymbolView } from "expo-symbols";
-import { Linking, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { Linking, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 
-import { useTheme } from "@/hooks/use-theme";
+import { KampusMap } from "@/components/map/kampus-map";
 import type { Coordinates } from "@/types/chat";
 
-/** Mosaicos de OpenStreetMap: 256 px cada uno, sin llave de API. Piden mostrar la atribución. */
-const TileSize = 256;
-const TileUrl = "https://tile.openstreetmap.org";
-/** Nivel de calle, como la vista previa de WhatsApp. */
-const DefaultZoom = 16;
+/** Nivel de calle, como la vista previa de WhatsApp (el mapa de Kampus llega hasta 17). */
+const LocationZoom = 16;
 
 export type LocationMapProps = {
   location: Coordinates;
   width: number;
   height: number;
-  zoom?: number;
+  /** Etiqueta junto al punto, p. ej. "Tú" en la confirmación. */
+  label?: string;
   style?: StyleProp<ViewStyle>;
 };
 
-/** Píxel del punto en el mapa del mundo a ese zoom (proyección Web Mercator). */
-function worldPixel({ latitude, longitude }: Coordinates, zoom: number) {
-  const scale = TileSize * 2 ** zoom;
-  const lat = (Math.max(-85, Math.min(85, latitude)) * Math.PI) / 180;
-  return {
-    x: ((longitude + 180) / 360) * scale,
-    y: ((1 - Math.log(Math.tan(lat) + 1 / Math.cos(lat)) / Math.PI) / 2) * scale,
-  };
-}
-
 /**
- * Mini-mapa estático de una ubicación (T-32): junta los mosaicos que cubren el recuadro, con el punto en el
- * centro y un pin encima. No necesita una librería de mapas ni llave, y se ve igual en web, iOS y Android.
+ * Mini-mapa de una ubicación compartida en el chat (T-32), con el mismo mapa oscuro de Cerca de ti
+ * (`KampusMap`, OpenFreeMap) y el punto de color de acento en el centro. Es fijo: no se arrastra ni hace zoom.
  */
-export function LocationMap({ location, width, height, zoom = DefaultZoom, style }: LocationMapProps) {
-  const theme = useTheme();
-  const center = worldPixel(location, zoom);
-  const left = center.x - width / 2;
-  const top = center.y - height / 2;
-  const count = 2 ** zoom;
-
-  const tiles: { key: string; uri: string; x: number; y: number }[] = [];
-  for (let ty = Math.floor(top / TileSize); ty <= Math.floor((top + height - 1) / TileSize); ty++) {
-    if (ty < 0 || ty >= count) continue;
-    for (let tx = Math.floor(left / TileSize); tx <= Math.floor((left + width - 1) / TileSize); tx++) {
-      // El mapa se repite hacia los lados.
-      const wrapped = ((tx % count) + count) % count;
-      tiles.push({
-        key: `${tx}-${ty}`,
-        uri: `${TileUrl}/${zoom}/${wrapped}/${ty}.png`,
-        x: tx * TileSize - left,
-        y: ty * TileSize - top,
-      });
-    }
-  }
+export function LocationMap({ location, width, height, label, style }: LocationMapProps) {
+  const coordinate = { lat: location.latitude, lng: location.longitude };
 
   return (
-    <View style={[{ width, height, backgroundColor: theme.backgroundSelected }, styles.map, style]}>
-      {tiles.map((tile) => (
-        <Image
-          key={tile.key}
-          source={{ uri: tile.uri }}
-          style={[styles.tile, { left: tile.x, top: tile.y }]}
-          contentFit="fill"
-          transition={120}
-          accessible={false}
-        />
-      ))}
-      {/* La punta del pin queda justo en el punto. */}
-      <View style={[styles.pin, { left: width / 2 - PinSize / 2, top: height / 2 - PinSize }]} pointerEvents="none">
-        <SymbolView
-          name={{ ios: "mappin", android: "location_on", web: "location_on" }}
-          size={PinSize}
-          tintColor="#E5484D"
-        />
-      </View>
-      <Text style={styles.attribution} accessible={false}>
-        © OpenStreetMap
-      </Text>
+    <View style={[{ width, height }, styles.map, style]}>
+      <KampusMap
+        center={coordinate}
+        zoom={LocationZoom}
+        interactive={false}
+        markers={[{ id: "location", coordinate, kind: "dot", label }]}
+        style={StyleSheet.absoluteFill}
+        accessibilityLabel={label ? "Mapa con tu ubicación" : "Mapa con la ubicación compartida"}
+      />
+      {/* El mapa no recibe toques: así el toque llega a la burbuja (abrir en Mapas), también en el WebView. */}
+      <View style={StyleSheet.absoluteFill} />
     </View>
   );
 }
-
-const PinSize = 36;
 
 /**
  * Abre la ubicación en la app de mapas: Google Maps en Android y web; en iOS abre Google Maps si está
@@ -96,27 +50,5 @@ export function openInMaps({ latitude, longitude }: Coordinates) {
 const styles = StyleSheet.create({
   map: {
     overflow: "hidden",
-  },
-  tile: {
-    position: "absolute",
-    width: TileSize,
-    height: TileSize,
-  },
-  pin: {
-    position: "absolute",
-    width: PinSize,
-    height: PinSize,
-    alignItems: "center",
-    justifyContent: "flex-end",
-  },
-  attribution: {
-    position: "absolute",
-    right: 0,
-    bottom: 0,
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-    fontSize: 9,
-    color: "#333",
-    backgroundColor: "rgba(255, 255, 255, 0.75)",
   },
 });

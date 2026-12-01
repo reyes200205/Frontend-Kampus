@@ -101,7 +101,7 @@ function ShareLocationPanel({ recipient, onClose, onConfirm }: ShareLocationDial
         style={[styles.mapBox, { backgroundColor: theme.backgroundSelected, borderColor: theme.border }]}
       >
         {found && mapWidth > 0 ? (
-          <LocationMap location={found} width={mapWidth} height={MapHeight} />
+          <LocationMap location={found} width={mapWidth} height={MapHeight} label="Tú" />
         ) : (
           <View style={styles.state}>
             {error ? (
