@@ -174,6 +174,9 @@ export function ChatComposer({ onSend, onShareLocation, disabled }: ChatComposer
             cursorColor={theme.accent}
             accessibilityLabel="Mensaje"
             multiline
+            // En web el campo es un <textarea> de 2 renglones por defecto: así arranca en uno y el texto
+            // queda centrado.
+            rows={1}
             maxLength={MaxLength}
             editable={!disabled}
             // En web, Enter envía y Shift+Enter hace un salto de línea.
@@ -187,16 +190,6 @@ export function ChatComposer({ onSend, onShareLocation, disabled }: ChatComposer
             style={[styles.input, { color: theme.text }]}
           />
         </View>
-        {/* Como en WhatsApp, la cámara queda a la mano mientras no hay nada escrito. */}
-        {!canSend && (
-          <IconButton
-            icon={{ ios: "camera", android: "photo_camera", web: "photo_camera" }}
-            size={24}
-            label="Tomar foto"
-            onPress={takePhoto}
-            disabled={disabled}
-          />
-        )}
         <Pressable
           onPress={send}
           disabled={!canSend}
@@ -360,8 +353,10 @@ const styles = StyleSheet.create({
   },
   input: {
     maxHeight: 140,
-    paddingTop: 12,
-    paddingBottom: 12,
+    // 22 de renglón + 11 arriba y abajo = 44 (MinTouchSize), el alto del campo: el texto queda centrado.
+    lineHeight: 22,
+    paddingTop: 11,
+    paddingBottom: 11,
     fontSize: FontSize.input,
     fontFamily: FontFamily.regular,
     // En web el navegador dibuja su propio contorno al enfocar.
