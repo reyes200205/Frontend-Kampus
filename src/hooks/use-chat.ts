@@ -8,8 +8,8 @@
 import { useSyncExternalStore } from "react";
 
 import { ApiError } from "@/services/api";
-import { getMessages, markMessagesRead, sendMessage } from "@/services/messages";
-import type { ChatMessage, LocalChatImage, Message } from "@/types/chat";
+import { deleteMessage, getMessages, markMessagesRead, sendLocation, sendMessage } from "@/services/messages";
+import type { ChatMessage, Coordinates, LocalChatImage, Message } from "@/types/chat";
 
 const PageSize = 30;
 /** Las vistas previas de la lista se vuelven a pedir si tienen más de 30 s. */
@@ -132,20 +132,33 @@ export async function loadOlderMessages(matchId: number) {
   }
 }
 
-async function deliver(matchId: number, tempId: number, body: string, image?: LocalChatImage) {
+async function deliver(
+  matchId: number,
+  tempId: number,
+  body: string,
+  image?: LocalChatImage,
+  location?: Coordinates,
+) {
   try {
-    const sent = await sendMessage(matchId, body, image?.file);
+    const sent = location ? await sendLocation(matchId, location) : await sendMessage(matchId, body, image?.file);
     const message: ChatMessage = image ? { ...sent, local_image: image } : sent;
     const rest = get(matchId).messages.filter((item) => item.id !== tempId);
     update(matchId, { messages: merge(rest, [message]), preview: message, previewAt: Date.now() });
   } catch (e) {
-    const fallback = image ? "No se pudo enviar la imagen." : "No se pudo enviar el mensaje.";
+    const fallback = location
+      ? "No se pudo enviar la ubicación."
+      : image
+        ? "No se pudo enviar la imagen."
+        : "No se pudo enviar el mensaje.";
     update(matchId, {
       messages: get(matchId).messages.map((item) =>
         item.id === tempId ? { ...item, pending: "failed" } : item,
       ),
       // En una imagen, el 422 trae el motivo en el campo `image` (formato, peso o archivo dañado).
-      error: e instanceof ApiError ? (e.field("image") ?? e.field("body") ?? e.message) : fallback,
+      error:
+        e instanceof ApiError
+          ? (e.field("image") ?? e.field("latitude") ?? e.field("longitude") ?? e.field("body") ?? e.message)
+          : fallback,
     });
   }
 }
@@ -172,16 +185,64 @@ export function sendChatMessage(matchId: number, senderId: number, body: string,
   void deliver(matchId, tempId, body, image);
 }
 
+/**
+ * Comparte una ubicación (T-32). Se llama después de que el estudiante la confirma en el diálogo; aparece
+ * al instante con el mapa y se confirma cuando responde la API.
+ */
+export function sendChatLocation(matchId: number, senderId: number, location: Coordinates) {
+  const tempId = nextTempId--;
+  const message: ChatMessage = {
+    id: tempId,
+    match_id: matchId,
+    sender_id: senderId,
+    type: "location",
+    body: null,
+    image_url: null,
+    location,
+    read_at: null,
+    created_at: new Date().toISOString(),
+    pending: "sending",
+  };
+  update(matchId, { messages: merge(get(matchId).messages, [message]), error: null });
+  void deliver(matchId, tempId, "", undefined, location);
+}
+
 /** Reintenta un mensaje que no se pudo enviar. */
 export function retryChatMessage(matchId: number, tempId: number) {
   const message = get(matchId).messages.find((item) => item.id === tempId);
   if (!message || message.pending !== "failed") return;
-  if (!message.local_image && !message.body) return;
+  const location = message.type === "location" ? (message.location ?? undefined) : undefined;
+  if (!message.local_image && !message.body && !location) return;
   update(matchId, {
     messages: get(matchId).messages.map((item) => (item.id === tempId ? { ...item, pending: "sending" } : item)),
     error: null,
   });
-  void deliver(matchId, tempId, message.body ?? "", message.local_image);
+  void deliver(matchId, tempId, message.body ?? "", message.local_image, location);
+}
+
+/**
+ * Quita un mensaje de la conversación: una ubicación que se eliminó (T-32). Si era el último, la vista
+ * previa de la lista de Chats se vuelve a pedir.
+ */
+export function removeChatMessage(matchId: number, messageId: number) {
+  const current = get(matchId);
+  const messages = current.messages.filter((item) => item.id !== messageId);
+  const wasPreview = current.preview?.id === messageId;
+  update(matchId, {
+    messages,
+    preview: wasPreview ? (messages.find((item) => item.id > 0) ?? undefined) : current.preview,
+    previewAt: wasPreview ? 0 : current.previewAt,
+  });
+  if (wasPreview && messages.every((item) => item.id < 0)) void loadPreviews([matchId]);
+}
+
+/**
+ * Elimina para los dos una ubicación propia (T-32). Una que no se llegó a enviar solo se quita de la
+ * pantalla. Si la API falla, el error sale en el diálogo y el mensaje se queda.
+ */
+export async function deleteChatLocation(matchId: number, messageId: number) {
+  if (messageId > 0) await deleteMessage(matchId, messageId);
+  removeChatMessage(matchId, messageId);
 }
 
 /** Mensaje que llegó por Reverb. */

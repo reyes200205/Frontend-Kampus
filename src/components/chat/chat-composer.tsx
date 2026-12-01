@@ -1,8 +1,8 @@
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
-import { SymbolView } from "expo-symbols";
+import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useState } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
 import { FontFamily, FontSize, MinTouchSize, Radius, Spacing } from "@/constants/theme";
@@ -17,18 +17,40 @@ const MaxImageBytes = 5 * 1024 * 1024;
 const AcceptedTypes = ["image/jpeg", "image/jpg", "image/png"];
 /** Tamaño de la miniatura de la imagen elegida. */
 const ThumbSize = 72;
+/** Círculo de cada opción del panel de adjuntos. */
+const OptionSize = 60;
+
+/** Colores de las opciones del panel, como los de WhatsApp: se leen bien en tema claro y oscuro. */
+const OptionColors = {
+  photos: "#3B82F6",
+  camera: "#9CA3AF",
+  location: "#10B981",
+};
+
+const PickerOptions: ImagePicker.ImagePickerOptions = {
+  mediaTypes: ["images"],
+  quality: 0.8,
+  // En iOS las fotos suelen ser HEIC, que la API no acepta: así se entregan como JPEG.
+  preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+};
 
 export type ChatComposerProps = {
   onSend: (body: string, image?: LocalChatImage) => void;
+  /** Abre la confirmación para compartir la ubicación actual (T-32). */
+  onShareLocation?: () => void;
   disabled?: boolean;
 };
 
-/** Campo para escribir, botón para adjuntar una imagen y botón de enviar, abajo de la conversación. */
-export function ChatComposer({ onSend, disabled }: ChatComposerProps) {
+/**
+ * Barra del chat al estilo de WhatsApp: "+" abre el panel de adjuntos (Fotos, Cámara y Ubicación), el campo
+ * redondo para escribir, la cámara a la mano mientras no hay texto y el botón de enviar.
+ */
+export function ChatComposer({ onSend, onShareLocation, disabled }: ChatComposerProps) {
   const theme = useTheme();
   const [text, setText] = useState("");
   const [image, setImage] = useState<LocalChatImage>();
   const [error, setError] = useState<string>();
+  const [panelOpen, setPanelOpen] = useState(false);
   const body = text.trim();
   const canSend = (body !== "" || !!image) && !disabled;
 
@@ -40,15 +62,7 @@ export function ChatComposer({ onSend, disabled }: ChatComposerProps) {
     setError(undefined);
   }
 
-  async function pickImage() {
-    setError(undefined);
-    // En web el selector se abre solo como respuesta directa a un toque, por eso va aquí.
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      quality: 0.8,
-      // En iOS las fotos suelen ser HEIC, que la API no acepta: así se entregan como JPEG.
-      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
-    });
+  function applyAsset(result: ImagePicker.ImagePickerResult) {
     if (result.canceled || !result.assets?.[0]) return;
 
     const asset = result.assets[0];
@@ -75,8 +89,38 @@ export function ChatComposer({ onSend, disabled }: ChatComposerProps) {
     });
   }
 
+  async function pickImage() {
+    setPanelOpen(false);
+    setError(undefined);
+    // En web el selector se abre solo como respuesta directa a un toque, por eso va aquí.
+    applyAsset(await ImagePicker.launchImageLibraryAsync(PickerOptions));
+  }
+
+  async function takePhoto() {
+    setPanelOpen(false);
+    setError(undefined);
+    // En web el navegador abre la cámara (o el selector de archivos en computadora) sin pedir permiso aparte.
+    if (Platform.OS !== "web") {
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) {
+        setError(
+          permission.canAskAgain
+            ? "Sin el permiso de cámara no puedes tomar una foto."
+            : "Kampus no tiene permiso de cámara. Actívalo en los ajustes de tu celular.",
+        );
+        return;
+      }
+    }
+    applyAsset(await ImagePicker.launchCameraAsync(PickerOptions));
+  }
+
+  function shareLocation() {
+    setPanelOpen(false);
+    onShareLocation?.();
+  }
+
   return (
-    <View style={[styles.container, { borderTopColor: theme.border, backgroundColor: theme.background }]}>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
       {image && (
         <View style={styles.attachment}>
           <View style={[styles.thumb, { backgroundColor: theme.backgroundSelected }]}>
@@ -108,44 +152,44 @@ export function ChatComposer({ onSend, disabled }: ChatComposerProps) {
         </ThemedText>
       )}
       <View style={styles.bar}>
-        <Pressable
-          onPress={pickImage}
+        <IconButton
+          icon={
+            panelOpen
+              ? { ios: "xmark", android: "close", web: "close" }
+              : { ios: "plus", android: "add", web: "add" }
+          }
+          size={26}
+          label={panelOpen ? "Cerrar adjuntos" : "Adjuntar"}
+          onPress={() => setPanelOpen((open) => !open)}
           disabled={disabled}
-          accessibilityRole="button"
-          accessibilityLabel="Adjuntar imagen"
-          accessibilityState={{ disabled: !!disabled }}
-          style={({ pressed }) => [styles.attach, pressed && styles.pressed]}
-        >
-          <SymbolView
-            name={{ ios: "photo.on.rectangle", android: "image", web: "image" }}
-            size={22}
-            tintColor={disabled ? theme.placeholder : theme.textSecondary}
-          />
-        </Pressable>
-        <TextInput
-          value={text}
-          onChangeText={setText}
-          placeholder={image ? "Agrega un texto (opcional)" : "Escribe un mensaje"}
-          placeholderTextColor={theme.placeholder}
-          selectionColor={theme.accent}
-          cursorColor={theme.accent}
-          accessibilityLabel="Mensaje"
-          multiline
-          maxLength={MaxLength}
-          editable={!disabled}
-          // En web, Enter envía y Shift+Enter hace un salto de línea.
-          onKeyPress={(e) => {
-            const event = e.nativeEvent as { key: string; shiftKey?: boolean };
-            if (event.key === "Enter" && !event.shiftKey && "preventDefault" in e) {
-              (e as unknown as { preventDefault: () => void }).preventDefault();
-              send();
-            }
-          }}
-          style={[
-            styles.input,
-            { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.border },
-          ]}
         />
+        <View style={[styles.field, { backgroundColor: theme.backgroundElement }]}>
+          <TextInput
+            value={text}
+            onChangeText={setText}
+            onFocus={() => setPanelOpen(false)}
+            placeholder={image ? "Agrega un texto (opcional)" : "Mensaje"}
+            placeholderTextColor={theme.placeholder}
+            selectionColor={theme.accent}
+            cursorColor={theme.accent}
+            accessibilityLabel="Mensaje"
+            multiline
+            // En web el campo es un <textarea> de 2 renglones por defecto: así arranca en uno y el texto
+            // queda centrado.
+            rows={1}
+            maxLength={MaxLength}
+            editable={!disabled}
+            // En web, Enter envía y Shift+Enter hace un salto de línea.
+            onKeyPress={(e) => {
+              const event = e.nativeEvent as { key: string; shiftKey?: boolean };
+              if (event.key === "Enter" && !event.shiftKey && "preventDefault" in e) {
+                (e as unknown as { preventDefault: () => void }).preventDefault();
+                send();
+              }
+            }}
+            style={[styles.input, { color: theme.text }]}
+          />
+        </View>
         <Pressable
           onPress={send}
           disabled={!canSend}
@@ -165,24 +209,111 @@ export function ChatComposer({ onSend, disabled }: ChatComposerProps) {
           />
         </Pressable>
       </View>
+
+      {panelOpen && (
+        <View style={[styles.panel, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+          <AttachOption
+            icon={{ ios: "photo.on.rectangle", android: "photo_library", web: "photo_library" }}
+            color={OptionColors.photos}
+            label="Fotos"
+            onPress={pickImage}
+          />
+          <AttachOption
+            icon={{ ios: "camera.fill", android: "photo_camera", web: "photo_camera" }}
+            color={OptionColors.camera}
+            label="Cámara"
+            onPress={takePhoto}
+          />
+          {onShareLocation && (
+            <AttachOption
+              icon={{ ios: "mappin.circle.fill", android: "location_on", web: "location_on" }}
+              color={OptionColors.location}
+              label="Ubicación"
+              onPress={shareLocation}
+              // Una imagen elegida se manda con su texto; la ubicación va sola.
+              disabled={!!image}
+            />
+          )}
+        </View>
+      )}
     </View>
+  );
+}
+
+function IconButton({
+  icon,
+  size,
+  label,
+  onPress,
+  disabled,
+}: {
+  icon: SymbolViewProps["name"];
+  size: number;
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+    >
+      <SymbolView name={icon} size={size} tintColor={disabled ? theme.placeholder : theme.text} />
+    </Pressable>
+  );
+}
+
+/** Opción del panel de adjuntos: círculo con el ícono a color y el nombre abajo. */
+function AttachOption({
+  icon,
+  color,
+  label,
+  onPress,
+  disabled,
+}: {
+  icon: SymbolViewProps["name"];
+  color: string;
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      style={({ pressed }) => [styles.option, (pressed || disabled) && styles.pressed]}
+    >
+      <View style={[styles.optionIcon, { backgroundColor: theme.backgroundSelected }]}>
+        <SymbolView name={icon} size={28} tintColor={color} />
+      </View>
+      <ThemedText type="caption">{label}</ThemedText>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
+    paddingHorizontal: Spacing.two,
     paddingVertical: Spacing.two,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
   bar: {
     flexDirection: "row",
     alignItems: "flex-end",
-    gap: Spacing.two,
+    gap: Spacing.one,
   },
   attachment: {
     alignSelf: "flex-start",
+    marginLeft: Spacing.two,
     // Deja lugar al botón de quitar, que sobresale de la esquina.
     paddingTop: Spacing.two,
     paddingRight: Spacing.two,
@@ -207,21 +338,25 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  attach: {
-    width: MinTouchSize - Spacing.two,
+  iconButton: {
+    width: MinTouchSize - Spacing.one,
     height: MinTouchSize,
     alignItems: "center",
     justifyContent: "center",
   },
-  input: {
+  field: {
     flex: 1,
     minHeight: MinTouchSize,
-    maxHeight: 140,
+    justifyContent: "center",
+    borderRadius: Radius.full,
     paddingHorizontal: Spacing.three,
-    paddingTop: 12,
-    paddingBottom: 12,
-    borderRadius: Radius.large,
-    borderWidth: 1,
+  },
+  input: {
+    maxHeight: 140,
+    // 22 de renglón + 11 arriba y abajo = 44 (MinTouchSize), el alto del campo: el texto queda centrado.
+    lineHeight: 22,
+    paddingTop: 11,
+    paddingBottom: 11,
     fontSize: FontSize.input,
     fontFamily: FontFamily.regular,
     // En web el navegador dibuja su propio contorno al enfocar.
@@ -234,7 +369,29 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  panel: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-around",
+    rowGap: Spacing.three,
+    paddingVertical: Spacing.four,
+    paddingHorizontal: Spacing.two,
+    borderRadius: Radius.large,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  option: {
+    width: 84,
+    alignItems: "center",
+    gap: Spacing.two,
+  },
+  optionIcon: {
+    width: OptionSize,
+    height: OptionSize,
+    borderRadius: Radius.full,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   pressed: {
-    opacity: 0.7,
+    opacity: 0.6,
   },
 });

@@ -1,22 +1,27 @@
 import { Redirect, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { ChatComposer } from "@/components/chat/chat-composer";
 import { ChatWallpaper } from "@/components/chat/chat-wallpaper";
 import { MessageBubble } from "@/components/chat/message-bubble";
+import { ShareLocationDialog } from "@/components/chat/share-location-dialog";
 import { Avatar } from "@/components/matches/avatar";
 import { ThemedText } from "@/components/themed-text";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MaxContentWidth, MinTouchSize, Radius, Spacing } from "@/constants/theme";
 import {
+  deleteChatLocation,
   loadConversation,
   loadOlderMessages,
   markConversationRead,
   receiveChatMessage,
+  removeChatMessage,
   retryChatMessage,
+  sendChatLocation,
   sendChatMessage,
   useConversation,
 } from "@/hooks/use-chat";
@@ -55,7 +60,8 @@ function sameDay(a: string | null, b: string | null) {
 
 /**
  * Conversación con un match (T-16, RF-08): historial paginado, envío al instante con reintento,
- * imágenes (T-15) y mensajes nuevos en tiempo real por el canal privado `chat.{matchId}` (T-13 y T-14).
+ * imágenes (T-15), ubicación con confirmación previa (T-32) y mensajes nuevos en tiempo real por el canal
+ * privado `chat.{matchId}` (T-13 y T-14).
  */
 export default function ChatScreen() {
   const theme = useTheme();
@@ -68,6 +74,9 @@ export default function ChatScreen() {
   const conversation = useConversation(matchId);
   const chatStyle = useChatStyle();
   const { messages, status, error, errorStatus, hasMore, loadingMore } = conversation;
+  const [sharingLocation, setSharingLocation] = useState(false);
+  // Ubicación propia que se va a eliminar (T-32), mientras se confirma.
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   // Si se abre directo (recarga en web), primero hay que traer el match para el encabezado.
   useEffect(() => {
@@ -79,12 +88,17 @@ export default function ChatScreen() {
       if (!isSignedIn || !Number.isInteger(matchId) || matchId <= 0) return;
       void loadConversation(matchId).then(() => markConversationRead(matchId, myId));
 
-      const stopListening = listenToChat(matchId, (message) => {
-        // Los propios ya llegan con la respuesta de la API.
-        if (message.sender_id === myId) return;
-        receiveChatMessage(message);
-        void markConversationRead(matchId, myId);
-      });
+      const stopListening = listenToChat(
+        matchId,
+        (message) => {
+          // Los propios ya llegan con la respuesta de la API.
+          if (message.sender_id === myId) return;
+          receiveChatMessage(message);
+          void markConversationRead(matchId, myId);
+        },
+        // La otra persona eliminó una ubicación que había compartido.
+        (messageId) => removeChatMessage(matchId, messageId),
+      );
 
       const poll = isRealtimeEnabled()
         ? null
@@ -129,6 +143,7 @@ export default function ChatScreen() {
           mine={item.sender_id === myId}
           showStatus={item.id === lastMineId}
           onRetry={() => retryChatMessage(matchId, item.id)}
+          onDelete={item.type === "location" ? () => setDeletingId(item.id) : undefined}
         />
       </View>
     );
@@ -283,9 +298,32 @@ export default function ChatScreen() {
             <ChatComposer
               disabled={status !== "ready" || !user}
               onSend={(body, image) => sendChatMessage(matchId, myId, body, image)}
+              onShareLocation={() => setSharingLocation(true)}
             />
           </View>
         )}
+
+        <ShareLocationDialog
+          visible={sharingLocation}
+          recipient={firstName}
+          onClose={() => setSharingLocation(false)}
+          onConfirm={(location) => {
+            setSharingLocation(false);
+            sendChatLocation(matchId, myId, location);
+          }}
+        />
+        <ConfirmDialog
+          visible={deletingId !== null}
+          title="¿Eliminar tu ubicación?"
+          description={`Se borra del chat para ti y para ${firstName}.`}
+          confirmLabel="Eliminar"
+          onClose={() => setDeletingId(null)}
+          onConfirm={async () => {
+            if (deletingId === null) return;
+            await deleteChatLocation(matchId, deletingId);
+            setDeletingId(null);
+          }}
+        />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

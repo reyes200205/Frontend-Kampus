@@ -40,15 +40,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Kampus usa tus fotos para que las agregues a tu perfil.",
-          "cameraPermission": false,
+          "photosPermission": "Kampus usa tus fotos para que las agregues a tu perfil o las envíes en un chat.",
+          "cameraPermission": "Kampus usa tu cámara para que tomes una foto y la envíes en un chat.",
           "microphonePermission": false
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Kampus usa tu ubicación solo para calcular una zona aproximada de 1 km en Cerca de ti. Tu ubicación exacta nunca sale de tu celular."
+          "locationWhenInUsePermission": "Kampus usa tu ubicación para calcular una zona aproximada de 1 km en Cerca de ti y, solo cuando tú lo confirmas, para compartirla en un chat con un match."
         }
       ],
       "expo-secure-store"
